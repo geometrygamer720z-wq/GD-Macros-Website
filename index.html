@@ -121,8 +121,40 @@
     .chip:hover { color: var(--text); border-color: #32323d; }
     .chip.active { background: #ffffff; border-color: #ffffff; color: #000000; }
 
-    .cbf-toggle { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.15s; }
-    .cbf-toggle.active { background: #1a2e22; border-color: var(--success); color: #86efac; }
+    .split-mode-toggle {
+      display: inline-flex;
+      flex-direction: column;
+      border-radius: 9px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      min-width: 116px;
+    }
+    .split-mode-half {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 5px 12px;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .split-mode-half + .split-mode-half {
+      border-top: 1px solid var(--border);
+    }
+    .split-mode-half:hover {
+      color: var(--text);
+      background: var(--surface-hover);
+    }
+    .split-mode-half.active {
+      background: #1a2e22;
+      color: #86efac;
+    }
 
     .status-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; font-size: 13px; color: var(--muted); }
     .db-status { display: inline-flex; align-items: center; gap: 6px; }
@@ -172,8 +204,9 @@
     .field input, .field select { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 11px 12px; border-radius: 10px; font-size: 14px; outline: none; font-family: inherit; }
     .field input:focus, .field select:focus { border-color: #ffffff; }
 
-    .checkbox-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; font-size: 14px; cursor: pointer; }
-    .checkbox-row input { width: 16px; height: 16px; accent-color: #ffffff; cursor: pointer; }
+    .checkbox-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .checkbox-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; font-size: 13px; cursor: pointer; }
+    .checkbox-row input { width: 16px; height: 16px; accent-color: #ffffff; cursor: pointer; flex-shrink: 0; }
 
     .host-note { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); text-align: center; }
     .host-note a { color: #ffffff; text-decoration: underline; }
@@ -199,7 +232,7 @@
       .nav-actions .btn { padding: 10px 12px; }
       .brand-icon { width: 34px; height: 34px; }
       .filter-divider { display: none; }
-      .form-row, .detail-rows { grid-template-columns: 1fr; }
+      .form-row, .detail-rows, .checkbox-grid { grid-template-columns: 1fr; }
       .detail-actions { grid-template-columns: 1fr; }
       .fab-add { right: 16px; bottom: 16px; padding: 13px 16px; }
       .mini-toast { left: 16px; right: 16px; bottom: 82px; max-width: none; }
@@ -261,9 +294,14 @@
           <button class="chip" data-filter="Cml">Cml</button>
           <button class="chip" data-filter="Ttr">Ttr</button>
         </div>
-        <button class="cbf-toggle" id="cbfToggleBtn" type="button" aria-pressed="false" onclick="toggleCbfFilter()">
-          CBF: OFF
-        </button>
+        <div class="split-mode-toggle" role="group" aria-label="CBF and CBS filters">
+          <button class="split-mode-half" id="cbfToggleBtn" type="button" aria-pressed="false" onclick="toggleCbfFilter()">
+            CBF: OFF
+          </button>
+          <button class="split-mode-half" id="cbsToggleBtn" type="button" aria-pressed="false" onclick="toggleCbsFilter()">
+            CBS: OFF
+          </button>
+        </div>
       </div>
     </section>
 
@@ -378,10 +416,16 @@
           <input type="url" id="downloadUrl" name="downloadUrl" required placeholder="https://www.mediafire.com/file/example" />
         </div>
 
-        <label class="checkbox-row">
-          <input type="checkbox" id="usesCbf" name="usesCbf" />
-          <span>Uses CBF (Click Between Frames)</span>
-        </label>
+        <div class="checkbox-grid">
+          <label class="checkbox-row">
+            <input type="checkbox" id="usesCbf" name="usesCbf" />
+            <span>Uses CBF (Click Between Frames)</span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="usesCbs" name="usesCbs" />
+            <span>Uses CBS (Click Between Steps)</span>
+          </label>
+        </div>
 
         <button class="btn btn-primary" type="submit" id="submitMacroBtn">Send to Submitted Macros</button>
         <div class="feedback" id="submitFeedback"></div>
@@ -480,10 +524,16 @@
           <input type="url" id="editDownloadUrl" name="editDownloadUrl" required />
         </div>
 
-        <label class="checkbox-row">
-          <input type="checkbox" id="editUsesCbf" name="editUsesCbf" />
-          <span>Uses CBF (Click Between Frames)</span>
-        </label>
+        <div class="checkbox-grid">
+          <label class="checkbox-row">
+            <input type="checkbox" id="editUsesCbf" name="editUsesCbf" />
+            <span>Uses CBF (Click Between Frames)</span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="editUsesCbs" name="editUsesCbs" />
+            <span>Uses CBS (Click Between Steps)</span>
+          </label>
+        </div>
 
         <button class="btn btn-primary" type="submit" id="saveEditMacroBtn">Save Changes</button>
         <div class="feedback" id="editFeedback"></div>
@@ -674,6 +724,7 @@
     let currentSort = "recent";
     let currentFilter = "all";
     let cbfEnabled = false;
+    let cbsEnabled = false;
     let discordServerUrl = localStorage.getItem(DISCORD_LINK_STORAGE_KEY) || "";
     let titleClickCount = 0;
     let titleClickTimer = null;
@@ -687,6 +738,7 @@
     const adminMenuBtn = document.getElementById("adminMenuBtn");
     const toggleEditModeBtn = document.getElementById("toggleEditModeBtn");
     const cbfToggleBtn = document.getElementById("cbfToggleBtn");
+    const cbsToggleBtn = document.getElementById("cbsToggleBtn");
     const miniToast = document.getElementById("miniToast");
 
     function isAdmin() {
@@ -832,6 +884,15 @@
       return "";
     }
 
+    function getPhysicsModeLabel(macro) {
+      const hasCbf = Boolean(macro?.cbf);
+      const hasCbs = Boolean(macro?.cbs);
+      if (hasCbf && hasCbs) return "CBF + CBS";
+      if (hasCbf) return "CBF";
+      if (hasCbs) return "CBS";
+      return "None";
+    }
+
     function getEmojiTag(key, fallback) {
       const tag = adminSettings?.emojis?.[key]?.tag;
       return typeof tag === "string" && tag.trim() ? tag.trim() : fallback;
@@ -881,6 +942,7 @@
         status: normalizeStatus(value.status) || "Possible",
         version: value.version || "2.2",
         cbf: Boolean(value.cbf),
+        cbs: Boolean(value.cbs),
         uploader: value.uploader || "Anonymous",
         imageUrl: normalizeHttpUrl(value.imageUrl) || DEFAULT_THUMB,
         url: normalizeHttpUrl(value.url) || "",
@@ -1014,6 +1076,7 @@
       const colors = { pending: 0xf59e0b, accepted: 0x22c55e, rejected: 0xef4444 };
       const roleId = WEBHOOK_ROLE_IDS[type];
       const embedImageUrl = normalizeHttpUrl(imageUrlOverride || macro.imageUrl) || DEFAULT_THUMB;
+      const modeLabel = getPhysicsModeLabel(macro);
 
       return {
         content: roleId ? `<@&${roleId}>` : undefined,
@@ -1023,7 +1086,7 @@
           color: colors[type],
           description:
             `**${macro.name}** • Level by **${macro.creator}** • Macro by **${macro.macroCreator}**\n` +
-            `ID: \`${macro.levelId}\` • GD \`${macro.version}\` • CBF: \`${macro.cbf ? "Yes" : "No"}\`\n` +
+            `ID: \`${macro.levelId}\` • GD \`${macro.version}\` • Mode: \`${modeLabel}\`\n` +
             `Uploaded by: **${macro.uploader}**\n\n` +
             `Macro:\n${formatMacroLine(macro.bot)}\n\n` +
             `Status:\n${formatStatusLine(macro.status)}\n\n` +
@@ -1089,6 +1152,14 @@
       renderMacros();
     }
 
+    function toggleCbsFilter() {
+      cbsEnabled = !cbsEnabled;
+      cbsToggleBtn.classList.toggle("active", cbsEnabled);
+      cbsToggleBtn.setAttribute("aria-pressed", String(cbsEnabled));
+      cbsToggleBtn.textContent = cbsEnabled ? "CBS: ON" : "CBS: OFF";
+      renderMacros();
+    }
+
     function sortMacrosList(list) {
       const copy = [...list];
       if (currentSort === "popular") {
@@ -1113,7 +1184,8 @@
             m.uploader.toLowerCase().includes(query);
           const matchesFormat = currentFilter === "all" || normalizeFormat(m.bot) === normalizeFormat(currentFilter);
           const matchesCbf = !cbfEnabled || m.cbf;
-          return matchesQuery && matchesFormat && matchesCbf;
+          const matchesCbs = !cbsEnabled || m.cbs;
+          return matchesQuery && matchesFormat && matchesCbf && matchesCbs;
         })
       );
 
@@ -1142,6 +1214,7 @@
                 <span>GD ${escapeHtml(m.version)}</span>
                 <span>Downloads: ${Number(m.downloads || 0)}</span>
                 ${m.cbf ? `<span style="color:#ffffff;border-color:#4b5563;">CBF</span>` : ""}
+                ${m.cbs ? `<span style="color:#ffffff;border-color:#4b5563;">CBS</span>` : ""}
               </div>
             </div>
             <div class="card-footer">
@@ -1177,6 +1250,7 @@
       document.getElementById("editImageUrl").value = macro.imageUrl;
       document.getElementById("editDownloadUrl").value = macro.url;
       document.getElementById("editUsesCbf").checked = Boolean(macro.cbf);
+      document.getElementById("editUsesCbs").checked = Boolean(macro.cbs);
       document.getElementById("editFeedback").textContent = "";
       document.getElementById("editMacroBackdrop").classList.add("open");
     }
@@ -1199,6 +1273,7 @@
         imageUrl: normalizeHttpUrl(document.getElementById("editImageUrl").value),
         url: normalizeHttpUrl(document.getElementById("editDownloadUrl").value),
         cbf: document.getElementById("editUsesCbf").checked,
+        cbs: document.getElementById("editUsesCbs").checked,
         createdAt: editingMacro.createdAt || Date.now()
       };
 
@@ -1290,6 +1365,7 @@
         imageUrl: normalizeHttpUrl(document.getElementById("imageUrl").value),
         url: normalizeHttpUrl(document.getElementById("downloadUrl").value),
         cbf: document.getElementById("usesCbf").checked,
+        cbs: document.getElementById("usesCbs").checked,
         createdAt: Date.now()
       };
 
@@ -1382,7 +1458,7 @@
         <div><strong>Status:</strong> ${escapeHtml(macro.status)}</div>
         <div><strong>GD Version:</strong> ${escapeHtml(macro.version)}</div>
         <div><strong>Uploaded By:</strong> ${escapeHtml(macro.uploader)}</div>
-        <div><strong>CBF:</strong> ${macro.cbf ? "Yes" : "No"}</div>
+        <div><strong>Mode:</strong> ${escapeHtml(getPhysicsModeLabel(macro))}</div>
       `;
       document.getElementById("detailDownloadLink").href = macro.url || "#";
       document.getElementById("detailFeedback").textContent = "";
@@ -1426,6 +1502,7 @@
               imageUrl: macro.imageUrl,
               url: macro.url,
               cbf: macro.cbf,
+              cbs: macro.cbs,
               createdAt: Date.now()
             })
           });
@@ -1469,6 +1546,7 @@
       handleDiscordButton,
       openAdminOptionsModal,
       toggleCbfFilter,
+      toggleCbsFilter,
       handleSubmitButtonClick,
       openPendingListModal,
       toggleEditMode,
