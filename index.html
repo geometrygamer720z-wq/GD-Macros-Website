@@ -383,7 +383,6 @@
     <span>Submit Macro</span>
   </button>
 
-  <!-- Edit Mod Link Modal -->
   <div class="modal-backdrop" id="modLinkBackdrop" onclick="closeBackdrop(event, 'modLinkBackdrop')">
     <div class="modal center">
       <div class="modal-header">
@@ -401,7 +400,6 @@
     </div>
   </div>
 
-  <!-- Edit Mod Image Modal (URL or File) -->
   <div class="modal-backdrop" id="modImageBackdrop" onclick="closeBackdrop(event, 'modImageBackdrop')">
     <div class="modal center">
       <div class="modal-header">
@@ -731,6 +729,7 @@
     const FIREBASE_WEB_API_KEY = "AIzaSyB3Vs1GOQ2tFJo_Q-rVrN31QRfpKlIQGh4";
     const PRIMARY_DB_URL = "https://impossible-levels-macros-default-rtdb.firebaseio.com";
     const MACROS_DB_URL = "https://gd-macros-website-default-rtdb.firebaseio.com";
+    const MOD_ASSETS_DB_URL = "https://gd-macros-website-default-rtdb.firebaseio.com";
     const DOWNLOADS_DB_URL = "https://ilmw-extras-default-rtdb.firebaseio.com";
     const WEBHOOK_PROXY_URL = "https://gdmacroweb.geometrygamer720z.workers.dev";
 
@@ -788,16 +787,14 @@
     };
 
     const DISCORD_LINK_STORAGE_KEY = "gd_macros_web_discord_url_v1";
-    const MOD_LINKS_STORAGE_KEY = "gd_macros_web_mod_links_v1";
-    const MOD_IMAGES_STORAGE_KEY = "gd_macros_web_mod_images_v1";
     const SUBMIT_COOLDOWN_KEY = "gd_macros_web_submit_cooldown_until_v1";
     const SUBMIT_COOLDOWN_MS = 150 * 1000;
     const DEFAULT_THUMB = "https://ezfiles.net/api/share/0e16dbb5e36b8a061dfa7684b888612a/stream";
 
     let currentUser = null;
     let adminSettings = null;
-    let modLinks = loadLocalMap(MOD_LINKS_STORAGE_KEY);
-    let modImages = loadLocalMap(MOD_IMAGES_STORAGE_KEY);
+    let modLinks = {};
+    let modImages = {};
     let activeModKey = null;
     let modImageMode = "link";
     let allMacros = [];
@@ -827,19 +824,6 @@
     const miniToast = document.getElementById("miniToast");
     const modBannerWrap = document.getElementById("modBannerWrap");
 
-    function loadLocalMap(key) {
-      try {
-        const parsed = JSON.parse(localStorage.getItem(key) || "{}");
-        return parsed && typeof parsed === "object" ? parsed : {};
-      } catch {
-        return {};
-      }
-    }
-
-    function saveLocalMap(key, value) {
-      localStorage.setItem(key, JSON.stringify(value));
-    }
-
     function isAdmin() {
       return Boolean(currentUser && currentUser.uid === ADMIN_UID);
     }
@@ -849,15 +833,15 @@
       return await currentUser.getIdToken();
     }
 
-    async function macrosDbUrl(path) {
+    async function dbUrl(baseUrl, path) {
       const cleanPath = path.replace(/^\/+/, "");
       if (isAdmin()) {
         try {
           const token = await getIdTokenOrThrow();
-          return `${MACROS_DB_URL}/${cleanPath}?auth=${encodeURIComponent(token)}`;
+          return `${baseUrl}/${cleanPath}?auth=${encodeURIComponent(token)}`;
         } catch (_) {}
       }
-      return `${MACROS_DB_URL}/${cleanPath}`;
+      return `${baseUrl}/${cleanPath}`;
     }
 
     function showMiniToast(message, durationMs = 4500) {
@@ -900,25 +884,15 @@
     async function loadPublicModConfig() {
       try {
         const [linksRes, imagesRes] = await Promise.all([
-          fetch(`${PRIMARY_DB_URL}/settings/modLinks.json`).catch(() => null),
-          fetch(`${PRIMARY_DB_URL}/settings/modImages.json`).catch(() => null)
+          fetch(`${MOD_ASSETS_DB_URL}/mod_assets/links.json`).catch(() => null),
+          fetch(`${MOD_ASSETS_DB_URL}/mod_assets/images.json`).catch(() => null)
         ]);
-        if (linksRes?.ok) {
-          const data = await linksRes.json();
-          if (data && typeof data === "object") {
-            modLinks = { ...modLinks, ...data };
-            saveLocalMap(MOD_LINKS_STORAGE_KEY, modLinks);
-          }
-        }
-        if (imagesRes?.ok) {
-          const data = await imagesRes.json();
-          if (data && typeof data === "object") {
-            modImages = { ...modImages, ...data };
-            saveLocalMap(MOD_IMAGES_STORAGE_KEY, modImages);
-          }
-        }
+        modLinks = linksRes?.ok ? ((await linksRes.json()) || {}) : {};
+        modImages = imagesRes?.ok ? ((await imagesRes.json()) || {}) : {};
         renderModBanner();
-      } catch (_) {}
+      } catch (err) {
+        console.error(err);
+      }
     }
 
     async function loadAdminSettings() {
@@ -935,15 +909,6 @@
           discordServerUrl = adminSettings.discordUrl.trim();
           localStorage.setItem(DISCORD_LINK_STORAGE_KEY, discordServerUrl);
         }
-        if (adminSettings?.modLinks && typeof adminSettings.modLinks === "object") {
-          modLinks = { ...modLinks, ...adminSettings.modLinks };
-          saveLocalMap(MOD_LINKS_STORAGE_KEY, modLinks);
-        }
-        if (adminSettings?.modImages && typeof adminSettings.modImages === "object") {
-          modImages = { ...modImages, ...adminSettings.modImages };
-          saveLocalMap(MOD_IMAGES_STORAGE_KEY, modImages);
-        }
-        renderModBanner();
       } catch (err) {
         console.error(err);
       }
@@ -1072,27 +1037,22 @@
       btn.disabled = true;
       btn.textContent = "Saving...";
       try {
-        const token = await getIdTokenOrThrow();
-        const res = await fetch(`${PRIMARY_DB_URL}/settings/modLinks/${encodeURIComponent(key)}.json?auth=${encodeURIComponent(token)}`, {
+        const endpoint = await dbUrl(MOD_ASSETS_DB_URL, `mod_assets/links/${encodeURIComponent(key)}.json`);
+        const res = await fetch(endpoint, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(cleanUrl)
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!res.ok) throw new Error(`Firebase error HTTP ${res.status}`);
         modLinks[key] = cleanUrl;
-        saveLocalMap(MOD_LINKS_STORAGE_KEY, modLinks);
         renderModBanner();
         feedback.className = "feedback ok";
-        feedback.textContent = "Link saved.";
+        feedback.textContent = "Saved to Firebase.";
         setTimeout(() => closeModalById("modLinkBackdrop"), 650);
       } catch (err) {
         console.error(err);
-        modLinks[key] = cleanUrl;
-        saveLocalMap(MOD_LINKS_STORAGE_KEY, modLinks);
-        renderModBanner();
-        feedback.className = "feedback ok";
-        feedback.textContent = "Saved locally.";
-        setTimeout(() => closeModalById("modLinkBackdrop"), 800);
+        feedback.className = "feedback err";
+        feedback.textContent = err?.message || "Failed to save link to Firebase.";
       } finally {
         btn.disabled = false;
         btn.textContent = "Save Link";
@@ -1162,27 +1122,22 @@
       btn.disabled = true;
       btn.textContent = "Saving...";
       try {
-        const token = await getIdTokenOrThrow();
-        const res = await fetch(`${PRIMARY_DB_URL}/settings/modImages/${encodeURIComponent(key)}.json?auth=${encodeURIComponent(token)}`, {
+        const endpoint = await dbUrl(MOD_ASSETS_DB_URL, `mod_assets/images/${encodeURIComponent(key)}.json`);
+        const res = await fetch(endpoint, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(imageValue)
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!res.ok) throw new Error(`Firebase error HTTP ${res.status}`);
         modImages[key] = imageValue;
-        saveLocalMap(MOD_IMAGES_STORAGE_KEY, modImages);
         renderModBanner();
         feedback.className = "feedback ok";
-        feedback.textContent = "Image saved.";
+        feedback.textContent = "Saved to Firebase.";
         setTimeout(() => closeModalById("modImageBackdrop"), 650);
       } catch (err) {
         console.error(err);
-        modImages[key] = imageValue;
-        saveLocalMap(MOD_IMAGES_STORAGE_KEY, modImages);
-        renderModBanner();
-        feedback.className = "feedback ok";
-        feedback.textContent = "Saved locally.";
-        setTimeout(() => closeModalById("modImageBackdrop"), 800);
+        feedback.className = "feedback err";
+        feedback.textContent = err?.message || "Failed to save image to Firebase.";
       } finally {
         btn.disabled = false;
         btn.textContent = "Save Image";
@@ -1351,8 +1306,8 @@
       btn.disabled = true;
       btn.textContent = "Saving...";
       try {
-        const token = await getIdTokenOrThrow();
-        const res = await fetch(`${PRIMARY_DB_URL}/settings/discordUrl.json?auth=${encodeURIComponent(token)}`, {
+        const endpoint = await dbUrl(PRIMARY_DB_URL, "settings/discordUrl.json");
+        const res = await fetch(endpoint, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(cleanUrl)
@@ -1640,7 +1595,7 @@
       btn.disabled = true;
       btn.textContent = "Saving...";
       try {
-        const endpoint = await macrosDbUrl(`macros/${encodeURIComponent(editingMacro.id)}.json`);
+        const endpoint = await dbUrl(MACROS_DB_URL, `macros/${encodeURIComponent(editingMacro.id)}.json`);
         const res = await fetch(endpoint, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -1773,7 +1728,7 @@
       document.getElementById("pendingListBackdrop").classList.add("open");
 
       try {
-        const endpoint = await macrosDbUrl("pending_macros.json");
+        const endpoint = await dbUrl(MACROS_DB_URL, "pending_macros.json");
         const res = await fetch(endpoint);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
@@ -1839,7 +1794,7 @@
       try {
         if (type !== "ignored") await sendWebhookEmbed(type, macro);
         if (type === "accepted") {
-          const postEndpoint = await macrosDbUrl("macros.json");
+          const postEndpoint = await dbUrl(MACROS_DB_URL, "macros.json");
           const postRes = await fetch(postEndpoint, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -1870,7 +1825,7 @@
             }
           }
         }
-        const deleteEndpoint = await macrosDbUrl(`pending_macros/${encodeURIComponent(macro.id)}.json`);
+        const deleteEndpoint = await dbUrl(MACROS_DB_URL, `pending_macros/${encodeURIComponent(macro.id)}.json`);
         await fetch(deleteEndpoint, { method: "DELETE" });
         closeModalById("confirmReviewBackdrop");
         closeModalById("pendingDetailBackdrop");
