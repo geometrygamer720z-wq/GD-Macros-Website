@@ -161,61 +161,58 @@
       margin-bottom: 18px;
     }
     .mod-banner-wrap.visible {
-      display: block;
+      display: flex;
+      justify-content: flex-start;
     }
     .mod-banner-btn {
       position: relative;
-      display: block;
-      width: 100%;
-      padding: 0;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 152px;
+      padding: 10px;
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      overflow: hidden;
       background: var(--surface);
       cursor: pointer;
-      text-align: left;
+      text-align: center;
       transition: border-color 0.18s ease, transform 0.18s ease;
     }
     .mod-banner-btn:hover {
       border-color: #4b5563;
-      transform: translateY(-1px);
+      transform: translateY(-2px);
     }
     .mod-banner-img {
-      width: 100%;
-      height: 150px;
+      width: 130px;
+      height: 130px;
       object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--border);
       display: block;
       background: var(--bg);
     }
-    .mod-banner-overlay {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 14px 18px;
-      background: linear-gradient(180deg, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.85) 100%);
-    }
     .mod-banner-title {
-      font-size: 15px;
+      font-size: 13px;
       font-weight: 800;
       color: #ffffff;
-      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+      line-height: 1.2;
     }
     .mod-banner-sub {
-      font-size: 12px;
-      color: #d1d5db;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.25;
+      word-break: break-word;
     }
     .mod-banner-cta {
-      padding: 7px 13px;
-      border-radius: 9px;
+      width: 100%;
+      padding: 6px 10px;
+      border-radius: 8px;
       background: #ffffff;
       color: #000000;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 800;
       white-space: nowrap;
-      flex-shrink: 0;
     }
 
     .status-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; font-size: 13px; color: var(--muted); }
@@ -298,7 +295,6 @@
       .detail-actions { grid-template-columns: 1fr; }
       .fab-add { right: 16px; bottom: 16px; padding: 13px 16px; }
       .mini-toast { left: 16px; right: 16px; bottom: 82px; max-width: none; }
-      .mod-banner-img { height: 120px; }
     }
   </style>
 </head>
@@ -307,7 +303,7 @@
     <div class="container nav">
       <div class="brand">
         <div class="brand-icon" title="GD macros web">
-          <img src="https://ezfiles.net/api/share/cb7121fe2239fb5b02250d6ea54362b8/stream" alt="GD macros web logo" />
+          <img src="https://ezfiles.net/api/share/cb7121fe2239fb5b02250d6ea54362b8/stream" alt="GD macros web logo" referrerpolicy="no-referrer" />
         </div>
         <div class="brand-text" id="brandTextTrigger" title="GD macros web">
           <h1>GD macros web</h1>
@@ -371,14 +367,10 @@
 
     <section class="mod-banner-wrap" id="modBannerWrap" aria-label="Mod download">
       <button class="mod-banner-btn" id="modBannerBtn" type="button" onclick="handleModBannerClick()">
-        <img class="mod-banner-img" id="modBannerImg" src="" alt="Mod preview" />
-        <div class="mod-banner-overlay">
-          <div>
-            <div class="mod-banner-title" id="modBannerTitle">Mod</div>
-            <div class="mod-banner-sub" id="modBannerSub">Click to download</div>
-          </div>
-          <span class="mod-banner-cta" id="modBannerCta">Download Mod</span>
-        </div>
+        <img class="mod-banner-img" id="modBannerImg" src="" alt="Mod preview" referrerpolicy="no-referrer" />
+        <div class="mod-banner-title" id="modBannerTitle">Mod</div>
+        <div class="mod-banner-sub" id="modBannerSub">Click to download</div>
+        <span class="mod-banner-cta" id="modBannerCta">Download Mod</span>
       </button>
     </section>
 
@@ -714,7 +706,7 @@
         <h3 id="detailTitle">Macro Details</h3>
         <button class="close-btn" type="button" onclick="closeModalById('pendingDetailBackdrop')" aria-label="Close">&times;</button>
       </div>
-      <img class="detail-thumb" id="detailImage" src="" alt="Level preview" />
+      <img class="detail-thumb" id="detailImage" src="" alt="Level preview" referrerpolicy="no-referrer" />
       <div class="detail-rows" id="detailRows"></div>
       <a class="btn" id="detailDownloadLink" href="#" target="_blank" rel="noopener noreferrer" style="width:100%;">Open Macro Link</a>
       <div class="detail-actions">
@@ -792,7 +784,7 @@
     const FALLBACK_FORMAT_EMOJIS = {
       slc: "<:scl:1585020228642013377>",
       cml: "<:cml:1585020270765285487>",
-      aml: "<:amellia:1586602280113803306>",
+      aml: "<:amellia:1586819393575194634>",
       ttr: "<:ttr:1585020301421318254>",
       gdr: "<:gdr:1585020326331285534>",
       gdr2: "<:gdr2:1585020358959042653>"
@@ -984,14 +976,21 @@
       }
       const asset = MOD_ASSETS[key];
       const savedUrl = normalizeHttpUrl(modLinks?.[key] || "");
+      modBannerImg.onerror = () => {
+        if (modBannerImg.dataset.fallbackApplied !== "1") {
+          modBannerImg.dataset.fallbackApplied = "1";
+          modBannerImg.src = DEFAULT_THUMB;
+        }
+      };
+      modBannerImg.dataset.fallbackApplied = "0";
       modBannerImg.src = asset.image;
       modBannerImg.alt = `${asset.label} mod`;
       modBannerTitle.textContent = `${asset.label} Mod`;
       if (isAdmin()) {
-        modBannerSub.textContent = savedUrl ? `Link: ${savedUrl}` : "Admin: click to set download link";
+        modBannerSub.textContent = savedUrl ? "Link configured" : "Click to set link";
         modBannerCta.textContent = "Edit Mod Link";
       } else {
-        modBannerSub.textContent = savedUrl ? "Click to download this mod" : "Download link not set yet";
+        modBannerSub.textContent = savedUrl ? "Click to download" : "No link yet";
         modBannerCta.textContent = "Download Mod";
       }
       modBannerWrap.classList.add("visible");
@@ -1449,7 +1448,7 @@
 
       macroGrid.innerHTML = filtered.map((m) => `
         <article class="card">
-          <img class="card-thumb" src="${escapeHtml(m.imageUrl)}" alt="${escapeHtml(m.name)}" loading="lazy" onerror="this.src='${DEFAULT_THUMB}'" />
+          <img class="card-thumb" src="${escapeHtml(m.imageUrl)}" alt="${escapeHtml(m.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.src='${DEFAULT_THUMB}'" />
           <div class="card-body">
             <div>
               <div class="card-top">
