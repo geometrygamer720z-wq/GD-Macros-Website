@@ -115,12 +115,96 @@
 
     .mod-banner-wrap { display: none; margin-bottom: 18px; gap: 12px; flex-wrap: wrap; }
     .mod-banner-wrap.visible { display: flex; justify-content: flex-start; }
-    .mod-banner-btn { position: relative; display: inline-flex; flex-direction: column; align-items: center; gap: 8px; width: 152px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); cursor: pointer; text-align: center; transition: border-color 0.18s ease, transform 0.18s ease; }
-    .mod-banner-btn:hover { border-color: #4b5563; transform: translateY(-2px); }
-    .mod-banner-img { width: 130px; height: 130px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); display: block; background: var(--bg); }
+    .mod-card {
+      position: relative;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 172px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      text-align: center;
+      transition: border-color 0.18s ease, transform 0.18s ease;
+    }
+    .mod-card:hover { border-color: #4b5563; transform: translateY(-2px); }
+    .mod-banner-img {
+      width: 148px;
+      height: 148px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      display: block;
+      background: var(--bg);
+    }
+    .mod-banner-placeholder {
+      width: 148px;
+      height: 148px;
+      border-radius: 10px;
+      border: 1px dashed var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+    }
     .mod-banner-title { font-size: 13px; font-weight: 800; color: #ffffff; line-height: 1.2; }
     .mod-banner-sub { font-size: 11px; color: var(--muted); line-height: 1.25; word-break: break-word; }
-    .mod-banner-cta { width: 100%; padding: 6px 10px; border-radius: 8px; background: #ffffff; color: #000000; font-size: 11px; font-weight: 800; white-space: nowrap; }
+    .mod-banner-cta {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: none;
+      background: #ffffff;
+      color: #000000;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .mod-admin-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      width: 100%;
+    }
+    .mod-admin-btn {
+      padding: 6px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mod-admin-btn:hover { background: var(--surface-hover); border-color: #4b5563; }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .mode-btn {
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mode-btn.active {
+      background: #ffffff;
+      border-color: #ffffff;
+      color: #000000;
+    }
 
     .status-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; font-size: 13px; color: var(--muted); }
     .db-status { display: inline-flex; align-items: center; gap: 6px; }
@@ -299,10 +383,11 @@
     <span>Submit Macro</span>
   </button>
 
+  <!-- Edit Mod Link Modal -->
   <div class="modal-backdrop" id="modLinkBackdrop" onclick="closeBackdrop(event, 'modLinkBackdrop')">
     <div class="modal center">
       <div class="modal-header">
-        <h3 id="modLinkTitle">Mod Link</h3>
+        <h3 id="modLinkTitle">Edit Link</h3>
         <button class="close-btn" type="button" onclick="closeModalById('modLinkBackdrop')" aria-label="Close">&times;</button>
       </div>
       <form class="form-grid" id="modLinkForm">
@@ -310,8 +395,37 @@
           <label for="modLinkInput">Download URL</label>
           <input type="url" id="modLinkInput" required placeholder="https://example.com/mod-download" />
         </div>
-        <button class="btn btn-primary" type="submit" id="saveModLinkBtn">Save Mod Link</button>
+        <button class="btn btn-primary" type="submit" id="saveModLinkBtn">Save Link</button>
         <div class="feedback" id="modLinkFeedback"></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Mod Image Modal (URL or File) -->
+  <div class="modal-backdrop" id="modImageBackdrop" onclick="closeBackdrop(event, 'modImageBackdrop')">
+    <div class="modal center">
+      <div class="modal-header">
+        <h3 id="modImageTitle">Edit Image</h3>
+        <button class="close-btn" type="button" onclick="closeModalById('modImageBackdrop')" aria-label="Close">&times;</button>
+      </div>
+      <form class="form-grid" id="modImageForm">
+        <div class="mode-switch" role="tablist" aria-label="Image source mode">
+          <button type="button" class="mode-btn active" id="modeLinkBtn" onclick="setModImageMode('link')">Link</button>
+          <button type="button" class="mode-btn" id="modeFileBtn" onclick="setModImageMode('file')">File</button>
+        </div>
+
+        <div class="field" id="modImageLinkField">
+          <label for="modImageLinkInput">Image Link (Catbox.moe or others)</label>
+          <input type="url" id="modImageLinkInput" placeholder="https://files.catbox.moe/example.png" />
+        </div>
+
+        <div class="field" id="modImageFileField" style="display:none;">
+          <label for="modImageFileInput">Image File</label>
+          <input type="file" id="modImageFileInput" accept="image/*" />
+        </div>
+
+        <button class="btn btn-primary" type="submit" id="saveModImageBtn">Save Image</button>
+        <div class="feedback" id="modImageFeedback"></div>
       </form>
     </div>
   </div>
@@ -630,14 +744,14 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
 
-    const MOD_ASSETS = {
-      slc: { label: "Slc", image: "https://files.catbox.moe/x9pzkz.jpg" },
-      cml: { label: "Cml", image: "https://files.catbox.moe/qog6jv.png" },
-      ttr: { label: "Ttr", image: "https://files.catbox.moe/oocqwi.png" },
-      gdr: { label: "Gdr", image: "https://files.catbox.moe/g7o7yo.jpg" },
-      gdr2: { label: "Gdr2", image: "https://files.catbox.moe/mhhevz.png" },
-      aml: { label: "Aml", image: "https://files.catbox.moe/7g5ux9.webp" },
-      cbf: { label: "CBF", image: "https://files.catbox.moe/8kc7ha.png" }
+    const MOD_LABELS = {
+      slc: "Slc",
+      cml: "Cml",
+      ttr: "Ttr",
+      gdr: "Gdr",
+      gdr2: "Gdr2",
+      aml: "Aml",
+      cbf: "CBF"
     };
 
     const WEBHOOK_ROLE_IDS = {
@@ -675,14 +789,17 @@
 
     const DISCORD_LINK_STORAGE_KEY = "gd_macros_web_discord_url_v1";
     const MOD_LINKS_STORAGE_KEY = "gd_macros_web_mod_links_v1";
+    const MOD_IMAGES_STORAGE_KEY = "gd_macros_web_mod_images_v1";
     const SUBMIT_COOLDOWN_KEY = "gd_macros_web_submit_cooldown_until_v1";
     const SUBMIT_COOLDOWN_MS = 150 * 1000;
     const DEFAULT_THUMB = "https://ezfiles.net/api/share/0e16dbb5e36b8a061dfa7684b888612a/stream";
 
     let currentUser = null;
     let adminSettings = null;
-    let modLinks = loadLocalModLinks();
+    let modLinks = loadLocalMap(MOD_LINKS_STORAGE_KEY);
+    let modImages = loadLocalMap(MOD_IMAGES_STORAGE_KEY);
     let activeModKey = null;
+    let modImageMode = "link";
     let allMacros = [];
     let pendingMacros = [];
     let selectedPendingMacro = null;
@@ -710,17 +827,17 @@
     const miniToast = document.getElementById("miniToast");
     const modBannerWrap = document.getElementById("modBannerWrap");
 
-    function loadLocalModLinks() {
+    function loadLocalMap(key) {
       try {
-        const parsed = JSON.parse(localStorage.getItem(MOD_LINKS_STORAGE_KEY) || "{}");
+        const parsed = JSON.parse(localStorage.getItem(key) || "{}");
         return parsed && typeof parsed === "object" ? parsed : {};
       } catch {
         return {};
       }
     }
 
-    function saveLocalModLinks() {
-      localStorage.setItem(MOD_LINKS_STORAGE_KEY, JSON.stringify(modLinks));
+    function saveLocalMap(key, value) {
+      localStorage.setItem(key, JSON.stringify(value));
     }
 
     function isAdmin() {
@@ -780,16 +897,27 @@
       renderModBanner();
     }
 
-    async function loadPublicModLinks() {
+    async function loadPublicModConfig() {
       try {
-        const res = await fetch(`${PRIMARY_DB_URL}/settings/modLinks.json`);
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data && typeof data === "object") {
-          modLinks = { ...modLinks, ...data };
-          saveLocalModLinks();
-          renderModBanner();
+        const [linksRes, imagesRes] = await Promise.all([
+          fetch(`${PRIMARY_DB_URL}/settings/modLinks.json`).catch(() => null),
+          fetch(`${PRIMARY_DB_URL}/settings/modImages.json`).catch(() => null)
+        ]);
+        if (linksRes?.ok) {
+          const data = await linksRes.json();
+          if (data && typeof data === "object") {
+            modLinks = { ...modLinks, ...data };
+            saveLocalMap(MOD_LINKS_STORAGE_KEY, modLinks);
+          }
         }
+        if (imagesRes?.ok) {
+          const data = await imagesRes.json();
+          if (data && typeof data === "object") {
+            modImages = { ...modImages, ...data };
+            saveLocalMap(MOD_IMAGES_STORAGE_KEY, modImages);
+          }
+        }
+        renderModBanner();
       } catch (_) {}
     }
 
@@ -809,9 +937,13 @@
         }
         if (adminSettings?.modLinks && typeof adminSettings.modLinks === "object") {
           modLinks = { ...modLinks, ...adminSettings.modLinks };
-          saveLocalModLinks();
-          renderModBanner();
+          saveLocalMap(MOD_LINKS_STORAGE_KEY, modLinks);
         }
+        if (adminSettings?.modImages && typeof adminSettings.modImages === "object") {
+          modImages = { ...modImages, ...adminSettings.modImages };
+          saveLocalMap(MOD_IMAGES_STORAGE_KEY, modImages);
+        }
+        renderModBanner();
       } catch (err) {
         console.error(err);
       }
@@ -820,55 +952,84 @@
     function getActiveModKeys() {
       const keys = [];
       const fmtKey = currentFilter !== "all" ? normalizeFormat(currentFilter) : "";
-      if (fmtKey && MOD_ASSETS[fmtKey]) keys.push(fmtKey);
+      if (fmtKey && MOD_LABELS[fmtKey]) keys.push(fmtKey);
       if (cbfEnabled && !keys.includes("cbf")) keys.push("cbf");
       return keys;
     }
 
+    function normalizeImageSource(value) {
+      const raw = String(value || "").trim();
+      if (!raw) return "";
+      if (raw.startsWith("data:image/")) return raw;
+      return normalizeHttpUrl(raw);
+    }
+
     function createModCardElement(key) {
-      const asset = MOD_ASSETS[key];
+      const label = MOD_LABELS[key];
       const savedUrl = normalizeHttpUrl(modLinks?.[key] || "");
+      const savedImg = normalizeImageSource(modImages?.[key] || "");
 
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "mod-banner-btn";
-      btn.onclick = () => {
-        activeModKey = key;
-        handleModBannerClick();
-      };
+      const card = document.createElement("div");
+      card.className = "mod-card";
 
-      const img = document.createElement("img");
-      img.className = "mod-banner-img";
-      img.referrerPolicy = "no-referrer";
-      img.alt = `${asset.label} mod`;
-      img.src = asset.image;
+      if (savedImg) {
+        const img = document.createElement("img");
+        img.className = "mod-banner-img";
+        img.referrerPolicy = "no-referrer";
+        img.alt = `${label} mod`;
+        img.src = savedImg;
+        img.onerror = () => { img.style.display = "none"; };
+        card.appendChild(img);
+      } else {
+        const placeholder = document.createElement("div");
+        placeholder.className = "mod-banner-placeholder";
+        placeholder.textContent = "No image";
+        card.appendChild(placeholder);
+      }
 
       const title = document.createElement("div");
       title.className = "mod-banner-title";
-      title.textContent = `${asset.label} Mod`;
+      title.textContent = `${label} Mod`;
 
       const sub = document.createElement("div");
       sub.className = "mod-banner-sub";
-      sub.textContent = isAdmin()
-        ? (savedUrl ? "Link configured" : "Click to set link")
-        : (savedUrl ? "Click to download" : "No link yet");
+      sub.textContent = savedUrl ? "Link ready" : "No link yet";
 
-      img.onerror = () => {
-        if (img.dataset.retried !== "1") {
-          img.dataset.retried = "1";
-          const sep = asset.image.includes("?") ? "&" : "?";
-          img.src = `${asset.image}${sep}retry=${Date.now()}`;
-          return;
+      const cta = document.createElement("button");
+      cta.type = "button";
+      cta.className = "mod-banner-cta";
+      cta.textContent = "Download Mod";
+      cta.onclick = () => {
+        if (savedUrl) {
+          window.open(savedUrl, "_blank", "noopener,noreferrer");
+        } else {
+          openInfoModal(`${label} Mod`, "Download link is not set yet.");
         }
-        sub.textContent = "Image blocked/broken";
       };
 
-      const cta = document.createElement("span");
-      cta.className = "mod-banner-cta";
-      cta.textContent = isAdmin() ? "Edit Mod Link" : "Download Mod";
+      card.append(title, sub, cta);
 
-      btn.append(img, title, sub, cta);
-      return btn;
+      if (isAdmin()) {
+        const adminRow = document.createElement("div");
+        adminRow.className = "mod-admin-actions";
+
+        const editLinkBtn = document.createElement("button");
+        editLinkBtn.type = "button";
+        editLinkBtn.className = "mod-admin-btn";
+        editLinkBtn.textContent = "Edit Link";
+        editLinkBtn.onclick = () => openModLinkModal(key);
+
+        const editImgBtn = document.createElement("button");
+        editImgBtn.type = "button";
+        editImgBtn.className = "mod-admin-btn";
+        editImgBtn.textContent = "Edit Image";
+        editImgBtn.onclick = () => openModImageModal(key);
+
+        adminRow.append(editLinkBtn, editImgBtn);
+        card.appendChild(adminRow);
+      }
+
+      return card;
     }
 
     function renderModBanner() {
@@ -884,25 +1045,10 @@
       modBannerWrap.classList.add("visible");
     }
 
-    function handleModBannerClick() {
-      const key = activeModKey;
-      if (!key || !MOD_ASSETS[key]) return;
-      if (isAdmin()) {
-        openModLinkModal(key);
-        return;
-      }
-      const url = normalizeHttpUrl(modLinks?.[key] || "");
-      if (url) {
-        window.open(url, "_blank", "noopener,noreferrer");
-      } else {
-        openInfoModal(`${MOD_ASSETS[key].label} Mod`, "Download link is not set yet.");
-      }
-    }
-
     function openModLinkModal(key) {
       activeModKey = key;
-      const asset = MOD_ASSETS[key];
-      document.getElementById("modLinkTitle").textContent = `${asset.label} Mod Link`;
+      const label = MOD_LABELS[key];
+      document.getElementById("modLinkTitle").textContent = `${label} Edit Link`;
       document.getElementById("modLinkInput").value = modLinks?.[key] || "";
       document.getElementById("modLinkFeedback").textContent = "";
       document.getElementById("modLinkBackdrop").classList.add("open");
@@ -919,7 +1065,7 @@
 
       if (!cleanUrl) {
         feedback.className = "feedback err";
-        feedback.textContent = "Enter a valid http/https download link.";
+        feedback.textContent = "Enter a valid http/https link.";
         return;
       }
 
@@ -934,22 +1080,112 @@
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         modLinks[key] = cleanUrl;
-        saveLocalModLinks();
+        saveLocalMap(MOD_LINKS_STORAGE_KEY, modLinks);
         renderModBanner();
         feedback.className = "feedback ok";
-        feedback.textContent = "Mod link saved.";
+        feedback.textContent = "Link saved.";
         setTimeout(() => closeModalById("modLinkBackdrop"), 650);
       } catch (err) {
         console.error(err);
         modLinks[key] = cleanUrl;
-        saveLocalModLinks();
+        saveLocalMap(MOD_LINKS_STORAGE_KEY, modLinks);
         renderModBanner();
         feedback.className = "feedback ok";
-        feedback.textContent = "Saved locally (check Firebase rules for public sync).";
-        setTimeout(() => closeModalById("modLinkBackdrop"), 900);
+        feedback.textContent = "Saved locally.";
+        setTimeout(() => closeModalById("modLinkBackdrop"), 800);
       } finally {
         btn.disabled = false;
-        btn.textContent = "Save Mod Link";
+        btn.textContent = "Save Link";
+      }
+    });
+
+    function setModImageMode(mode) {
+      modImageMode = mode === "file" ? "file" : "link";
+      document.getElementById("modeLinkBtn").classList.toggle("active", modImageMode === "link");
+      document.getElementById("modeFileBtn").classList.toggle("active", modImageMode === "file");
+      document.getElementById("modImageLinkField").style.display = modImageMode === "link" ? "flex" : "none";
+      document.getElementById("modImageFileField").style.display = modImageMode === "file" ? "flex" : "none";
+    }
+
+    function openModImageModal(key) {
+      activeModKey = key;
+      const label = MOD_LABELS[key];
+      const current = modImages?.[key] || "";
+      document.getElementById("modImageTitle").textContent = `${label} Edit Image`;
+      document.getElementById("modImageLinkInput").value = current.startsWith("data:image/") ? "" : current;
+      document.getElementById("modImageFileInput").value = "";
+      document.getElementById("modImageFeedback").textContent = "";
+      setModImageMode(current.startsWith("data:image/") ? "file" : "link");
+      document.getElementById("modImageBackdrop").classList.add("open");
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = () => reject(new Error("Could not read file."));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById("modImageForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!isAdmin() || !activeModKey) return;
+      const key = activeModKey;
+      const feedback = document.getElementById("modImageFeedback");
+      const btn = document.getElementById("saveModImageBtn");
+
+      let imageValue = "";
+      if (modImageMode === "file") {
+        const file = document.getElementById("modImageFileInput").files?.[0];
+        if (!file) {
+          feedback.className = "feedback err";
+          feedback.textContent = "Select an image file.";
+          return;
+        }
+        try {
+          imageValue = await readFileAsDataUrl(file);
+        } catch (err) {
+          feedback.className = "feedback err";
+          feedback.textContent = err.message;
+          return;
+        }
+      } else {
+        imageValue = normalizeHttpUrl(document.getElementById("modImageLinkInput").value);
+        if (!imageValue) {
+          feedback.className = "feedback err";
+          feedback.textContent = "Enter a valid image link.";
+          return;
+        }
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+      try {
+        const token = await getIdTokenOrThrow();
+        const res = await fetch(`${PRIMARY_DB_URL}/settings/modImages/${encodeURIComponent(key)}.json?auth=${encodeURIComponent(token)}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(imageValue)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        modImages[key] = imageValue;
+        saveLocalMap(MOD_IMAGES_STORAGE_KEY, modImages);
+        renderModBanner();
+        feedback.className = "feedback ok";
+        feedback.textContent = "Image saved.";
+        setTimeout(() => closeModalById("modImageBackdrop"), 650);
+      } catch (err) {
+        console.error(err);
+        modImages[key] = imageValue;
+        saveLocalMap(MOD_IMAGES_STORAGE_KEY, modImages);
+        renderModBanner();
+        feedback.className = "feedback ok";
+        feedback.textContent = "Saved locally.";
+        setTimeout(() => closeModalById("modImageBackdrop"), 800);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Save Image";
       }
     });
 
@@ -1663,7 +1899,6 @@
 
     Object.assign(window, {
       handleDiscordButton,
-      handleModBannerClick,
       openAdminOptionsModal,
       toggleCbfFilter,
       toggleCbsFilter,
@@ -1677,7 +1912,8 @@
       triggerMacroDownload,
       openEditMacroModal,
       openPendingDetail,
-      askReviewConfirm
+      askReviewConfirm,
+      setModImageMode
     });
 
     document.getElementById("sortBar").addEventListener("click", (e) => {
@@ -1709,7 +1945,7 @@
     });
 
     syncAdminUI();
-    loadPublicModLinks();
+    loadPublicModConfig();
     loadMacros();
   </script>
 </body>
