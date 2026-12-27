@@ -292,6 +292,7 @@
           <button class="chip" data-filter="Gdr">Gdr</button>
           <button class="chip" data-filter="Gdr2">Gdr2</button>
           <button class="chip" data-filter="Cml">Cml</button>
+          <button class="chip" data-filter="Aml">Aml</button>
           <button class="chip" data-filter="Ttr">Ttr</button>
         </div>
         <div class="split-mode-toggle" role="group" aria-label="CBF and CBS filters">
@@ -381,6 +382,7 @@
               <option value=".Gdr">.Gdr</option>
               <option value=".Gdr2">.Gdr2</option>
               <option value=".Cml">.Cml</option>
+              <option value=".Aml">.Aml</option>
               <option value=".Ttr">.Ttr</option>
             </select>
           </div>
@@ -483,6 +485,7 @@
               <option value=".Gdr">.Gdr</option>
               <option value=".Gdr2">.Gdr2</option>
               <option value=".Cml">.Cml</option>
+              <option value=".Aml">.Aml</option>
               <option value=".Ttr">.Ttr</option>
             </select>
           </div>
@@ -685,6 +688,7 @@
     const FALLBACK_FORMAT_EMOJIS = {
       slc: "<:scl:1585020228642013377>",
       cml: "<:cml:1585020270765285487>",
+      aml: "<:amellia:1586602280113803306>",
       ttr: "<:ttr:1585020301421318254>",
       gdr: "<:gdr:1585020326331285534>",
       gdr2: "<:gdr2:1585020358959042653>"
@@ -903,6 +907,7 @@
       const map = {
         slc: getEmojiTag("slc", FALLBACK_FORMAT_EMOJIS.slc),
         cml: getEmojiTag("cml", FALLBACK_FORMAT_EMOJIS.cml),
+        aml: getEmojiTag("aml", FALLBACK_FORMAT_EMOJIS.aml),
         ttr: getEmojiTag("ttr", FALLBACK_FORMAT_EMOJIS.ttr),
         gdr: getEmojiTag("gdr", FALLBACK_FORMAT_EMOJIS.gdr),
         gdr2: getEmojiTag("gdr2", FALLBACK_FORMAT_EMOJIS.gdr2)
