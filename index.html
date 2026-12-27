@@ -5,20 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GD macros web</title>
   <meta name="description" content="Download and explore Geometry Dash macros on GD macros web." />
-
-  <!-- Open Graph / Discord / Social Media Embed -->
   <meta property="og:type" content="website" />
   <meta property="og:title" content="GD macros web" />
   <meta property="og:description" content="Download and explore Geometry Dash macros on GD macros web." />
   <meta property="og:image" content="https://ezfiles.net/api/share/0e16dbb5e36b8a061dfa7684b888612a/stream" />
   <meta name="theme-color" content="#1f2328" />
-
-  <!-- Twitter / Large Image Card -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="GD macros web" />
   <meta name="twitter:description" content="Download and explore Geometry Dash macros on GD macros web." />
   <meta name="twitter:image" content="https://ezfiles.net/api/share/0e16dbb5e36b8a061dfa7684b888612a/stream" />
-
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -51,27 +46,33 @@
 
     .container { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
 
+    .loading-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 250;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .loading-screen.visible { opacity: 1; pointer-events: all; }
+    .loading-text { font-size: 20px; font-weight: 700; letter-spacing: 0.08em; color: var(--text); }
+
     header {
       position: sticky;
       top: 0;
       z-index: 50;
       border-bottom: 1px solid #2b3038;
       background-color: #1f2328;
-      background-image:
-        linear-gradient(90deg, rgba(24, 27, 31, 0.96) 0%, rgba(44, 49, 56, 0.92) 55%, rgba(24, 27, 31, 0.96) 100%);
+      background-image: linear-gradient(90deg, rgba(24, 27, 31, 0.96) 0%, rgba(44, 49, 56, 0.92) 55%, rgba(24, 27, 31, 0.96) 100%);
       backdrop-filter: blur(8px);
       overflow: hidden;
     }
 
-    .nav {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      min-height: 76px;
-      padding: 10px 0;
-      gap: 12px;
-    }
-
+    .nav { display: flex; align-items: center; justify-content: space-between; min-height: 76px; padding: 10px 0; gap: 12px; }
     .brand { display: flex; align-items: center; gap: 12px; color: var(--text); user-select: none; min-width: 0; flex: 1; }
     .brand-icon { width: 40px; height: 40px; border-radius: 10px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.22); flex-shrink: 0; background: rgba(0, 0, 0, 0.65); }
     .brand-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -121,99 +122,20 @@
     .chip:hover { color: var(--text); border-color: #32323d; }
     .chip.active { background: #ffffff; border-color: #ffffff; color: #000000; }
 
-    .split-mode-toggle {
-      display: inline-flex;
-      flex-direction: column;
-      border-radius: 9px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      min-width: 116px;
-    }
-    .split-mode-half {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 5px 12px;
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.3px;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-    .split-mode-half + .split-mode-half {
-      border-top: 1px solid var(--border);
-    }
-    .split-mode-half:hover {
-      color: var(--text);
-      background: var(--surface-hover);
-    }
-    .split-mode-half.active {
-      background: #1a2e22;
-      color: #86efac;
-    }
+    .split-mode-toggle { display: inline-flex; flex-direction: column; border-radius: 9px; overflow: hidden; border: 1px solid var(--border); background: var(--bg); min-width: 116px; }
+    .split-mode-half { display: flex; align-items: center; justify-content: center; padding: 5px 12px; background: transparent; border: none; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 0.3px; cursor: pointer; transition: all 0.15s; }
+    .split-mode-half + .split-mode-half { border-top: 1px solid var(--border); }
+    .split-mode-half:hover { color: var(--text); background: var(--surface-hover); }
+    .split-mode-half.active { background: #1a2e22; color: #86efac; }
 
-    .mod-banner-wrap {
-      display: none;
-      margin-bottom: 18px;
-    }
-    .mod-banner-wrap.visible {
-      display: flex;
-      justify-content: flex-start;
-    }
-    .mod-banner-btn {
-      position: relative;
-      display: inline-flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      width: 152px;
-      padding: 10px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      background: var(--surface);
-      cursor: pointer;
-      text-align: center;
-      transition: border-color 0.18s ease, transform 0.18s ease;
-    }
-    .mod-banner-btn:hover {
-      border-color: #4b5563;
-      transform: translateY(-2px);
-    }
-    .mod-banner-img {
-      width: 130px;
-      height: 130px;
-      object-fit: cover;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      display: block;
-      background: var(--bg);
-    }
-    .mod-banner-title {
-      font-size: 13px;
-      font-weight: 800;
-      color: #ffffff;
-      line-height: 1.2;
-    }
-    .mod-banner-sub {
-      font-size: 11px;
-      color: var(--muted);
-      line-height: 1.25;
-      word-break: break-word;
-    }
-    .mod-banner-cta {
-      width: 100%;
-      padding: 6px 10px;
-      border-radius: 8px;
-      background: #ffffff;
-      color: #000000;
-      font-size: 11px;
-      font-weight: 800;
-      white-space: nowrap;
-    }
+    .mod-banner-wrap { display: none; margin-bottom: 18px; gap: 12px; flex-wrap: wrap; }
+    .mod-banner-wrap.visible { display: flex; justify-content: flex-start; }
+    .mod-banner-btn { position: relative; display: inline-flex; flex-direction: column; align-items: center; gap: 8px; width: 152px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); cursor: pointer; text-align: center; transition: border-color 0.18s ease, transform 0.18s ease; }
+    .mod-banner-btn:hover { border-color: #4b5563; transform: translateY(-2px); }
+    .mod-banner-img { width: 130px; height: 130px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); display: block; background: var(--bg); }
+    .mod-banner-title { font-size: 13px; font-weight: 800; color: #ffffff; line-height: 1.2; }
+    .mod-banner-sub { font-size: 11px; color: var(--muted); line-height: 1.25; word-break: break-word; }
+    .mod-banner-cta { width: 100%; padding: 6px 10px; border-radius: 8px; background: #ffffff; color: #000000; font-size: 11px; font-weight: 800; white-space: nowrap; }
 
     .status-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; font-size: 13px; color: var(--muted); }
     .db-status { display: inline-flex; align-items: center; gap: 6px; }
@@ -299,11 +221,15 @@
   </style>
 </head>
 <body>
+  <div class="loading-screen" id="loadingScreen" aria-live="polite">
+    <div class="loading-text">Loading</div>
+  </div>
+
   <header>
     <div class="container nav">
       <div class="brand">
         <div class="brand-icon" title="GD macros web">
-          <img src="https://ezfiles.net/api/share/cb7121fe2239fb5b02250d6ea54362b8/stream" alt="GD macros web logo" referrerpolicy="no-referrer" />
+          <img id="siteLogoImg" src="https://ezfiles.net/api/share/cb7121fe2239fb5b02250d6ea54362b8/stream" alt="GD macros web logo" referrerpolicy="no-referrer" />
         </div>
         <div class="brand-text" id="brandTextTrigger" title="GD macros web">
           <h1>GD macros web</h1>
@@ -325,7 +251,7 @@
   <main class="container">
     <section class="hero">
       <div class="badge">GD macros web • Macro Hub</div>
-      <h2>Find & Download Geometry Dash Macros</h2>
+      <h2>Find &amp; Download Geometry Dash Macros</h2>
       <p>
         Browse verified Geometry Dash macros on GD macros web. Submit a macro using the floating button in the bottom-right corner.
       </p>
@@ -355,24 +281,13 @@
           <button class="chip" data-filter="Ttr">Ttr</button>
         </div>
         <div class="split-mode-toggle" role="group" aria-label="CBF and CBS filters">
-          <button class="split-mode-half" id="cbfToggleBtn" type="button" aria-pressed="false" onclick="toggleCbfFilter()">
-            CBF: OFF
-          </button>
-          <button class="split-mode-half" id="cbsToggleBtn" type="button" aria-pressed="false" onclick="toggleCbsFilter()">
-            CBS: OFF
-          </button>
+          <button class="split-mode-half" id="cbfToggleBtn" type="button" aria-pressed="false" onclick="toggleCbfFilter()">CBF: OFF</button>
+          <button class="split-mode-half" id="cbsToggleBtn" type="button" aria-pressed="false" onclick="toggleCbsFilter()">CBS: OFF</button>
         </div>
       </div>
     </section>
 
-    <section class="mod-banner-wrap" id="modBannerWrap" aria-label="Mod download">
-      <button class="mod-banner-btn" id="modBannerBtn" type="button" onclick="handleModBannerClick()">
-        <img class="mod-banner-img" id="modBannerImg" src="" alt="Mod preview" referrerpolicy="no-referrer" />
-        <div class="mod-banner-title" id="modBannerTitle">Mod</div>
-        <div class="mod-banner-sub" id="modBannerSub">Click to download</div>
-        <span class="mod-banner-cta" id="modBannerCta">Download Mod</span>
-      </button>
-    </section>
+    <section class="mod-banner-wrap" id="modBannerWrap" aria-label="Mod download"></section>
 
     <div class="status-bar">
       <span id="countText">Loading macros...</span>
@@ -391,9 +306,7 @@
   </main>
 
   <footer>
-    <div class="container">
-      GD macros web • Discord Server.
-    </div>
+    <div class="container">GD macros web • Discord Server.</div>
   </footer>
 
   <div class="mini-toast" id="miniToast" role="status" aria-live="polite"></div>
@@ -405,7 +318,6 @@
     <span>Submit Macro</span>
   </button>
 
-  <!-- Admin Mod Link Modal -->
   <div class="modal-backdrop" id="modLinkBackdrop" onclick="closeBackdrop(event, 'modLinkBackdrop')">
     <div class="modal center">
       <div class="modal-header">
@@ -423,20 +335,17 @@
     </div>
   </div>
 
-  <!-- Macro Submission Modal -->
   <div class="modal-backdrop" id="submitModalBackdrop" onclick="closeBackdrop(event, 'submitModalBackdrop')">
     <div class="modal">
       <div class="modal-header">
         <h3>Submit Macro</h3>
         <button class="close-btn" type="button" onclick="closeModalById('submitModalBackdrop')" aria-label="Close">&times;</button>
       </div>
-
       <form class="form-grid" id="submitMacroForm" novalidate>
         <div class="field">
           <label for="levelName">Level Name</label>
           <input type="text" id="levelName" name="levelName" required placeholder="e.g. TON 618" />
         </div>
-
         <div class="form-row">
           <div class="field">
             <label for="levelId">Level ID</label>
@@ -447,7 +356,6 @@
             <input type="text" id="creatorName" name="creatorName" required placeholder="e.g. Level Creator" />
           </div>
         </div>
-
         <div class="form-row">
           <div class="field">
             <label for="macroCreatorName">Macro Creator</label>
@@ -458,7 +366,6 @@
             <input type="text" id="uploaderName" name="uploaderName" required placeholder="Your username" />
           </div>
         </div>
-
         <div class="form-row">
           <div class="field">
             <label for="botName">Format</label>
@@ -488,22 +395,18 @@
             </select>
           </div>
         </div>
-
         <div class="field">
           <label for="gdVersion">GD Version</label>
           <input type="text" id="gdVersion" name="gdVersion" required placeholder="e.g. 2.2" />
         </div>
-
         <div class="field">
           <label for="imageUrl">Image Link</label>
           <input type="url" id="imageUrl" name="imageUrl" required placeholder="https://files.catbox.moe/example.png" />
         </div>
-
         <div class="field">
           <label for="downloadUrl">Macro Download Link</label>
           <input type="url" id="downloadUrl" name="downloadUrl" required placeholder="https://www.mediafire.com/file/example" />
         </div>
-
         <div class="checkbox-grid">
           <label class="checkbox-row">
             <input type="checkbox" id="usesCbf" name="usesCbf" />
@@ -514,11 +417,9 @@
             <span>Uses CBS (Click Between Steps)</span>
           </label>
         </div>
-
         <button class="btn btn-primary" type="submit" id="submitMacroBtn">Send to Submitted Macros</button>
         <div class="feedback" id="submitFeedback"></div>
       </form>
-
       <div class="host-note">
         To host images, use <a href="https://catbox.moe" target="_blank" rel="noopener noreferrer">catbox.moe</a>.
         To host macro files, use <a href="https://www.mediafire.com" target="_blank" rel="noopener noreferrer">mediafire.com</a>.
@@ -526,20 +427,17 @@
     </div>
   </div>
 
-  <!-- Admin Edit Macro Modal -->
   <div class="modal-backdrop top-layer" id="editMacroBackdrop" onclick="closeBackdrop(event, 'editMacroBackdrop')">
     <div class="modal">
       <div class="modal-header">
         <h3>Edit Macro</h3>
         <button class="close-btn" type="button" onclick="closeModalById('editMacroBackdrop')" aria-label="Close">&times;</button>
       </div>
-
       <form class="form-grid" id="editMacroForm" novalidate>
         <div class="field">
           <label for="editLevelName">Level Name</label>
           <input type="text" id="editLevelName" name="editLevelName" required />
         </div>
-
         <div class="form-row">
           <div class="field">
             <label for="editLevelId">Level ID</label>
@@ -550,7 +448,6 @@
             <input type="text" id="editCreatorName" name="editCreatorName" required />
           </div>
         </div>
-
         <div class="form-row">
           <div class="field">
             <label for="editMacroCreatorName">Macro Creator</label>
@@ -561,7 +458,6 @@
             <input type="text" id="editUploaderName" name="editUploaderName" required />
           </div>
         </div>
-
         <div class="form-row">
           <div class="field">
             <label for="editBotName">Format</label>
@@ -591,7 +487,6 @@
             </select>
           </div>
         </div>
-
         <div class="form-row">
           <div class="field">
             <label for="editGdVersion">GD Version</label>
@@ -602,17 +497,14 @@
             <input type="number" id="editDownloads" name="editDownloads" min="0" required />
           </div>
         </div>
-
         <div class="field">
           <label for="editImageUrl">Image Link</label>
           <input type="url" id="editImageUrl" name="editImageUrl" required />
         </div>
-
         <div class="field">
           <label for="editDownloadUrl">Macro Download Link</label>
           <input type="url" id="editDownloadUrl" name="editDownloadUrl" required />
         </div>
-
         <div class="checkbox-grid">
           <label class="checkbox-row">
             <input type="checkbox" id="editUsesCbf" name="editUsesCbf" />
@@ -623,14 +515,12 @@
             <span>Uses CBS (Click Between Steps)</span>
           </label>
         </div>
-
         <button class="btn btn-primary" type="submit" id="saveEditMacroBtn">Save Changes</button>
         <div class="feedback" id="editFeedback"></div>
       </form>
     </div>
   </div>
 
-  <!-- Admin Discord Link Modal -->
   <div class="modal-backdrop" id="discordLinkBackdrop" onclick="closeBackdrop(event, 'discordLinkBackdrop')">
     <div class="modal center">
       <div class="modal-header">
@@ -648,7 +538,6 @@
     </div>
   </div>
 
-  <!-- Admin Login Modal -->
   <div class="modal-backdrop" id="adminAuthBackdrop" onclick="closeBackdrop(event, 'adminAuthBackdrop')">
     <div class="modal center">
       <div class="modal-header">
@@ -670,7 +559,6 @@
     </div>
   </div>
 
-  <!-- Admin Options Modal -->
   <div class="modal-backdrop" id="adminOptionsBackdrop" onclick="closeBackdrop(event, 'adminOptionsBackdrop')">
     <div class="modal center">
       <div class="modal-header">
@@ -686,7 +574,6 @@
     </div>
   </div>
 
-  <!-- Pending Macros List Modal -->
   <div class="modal-backdrop" id="pendingListBackdrop" onclick="closeBackdrop(event, 'pendingListBackdrop')">
     <div class="modal">
       <div class="modal-header">
@@ -699,7 +586,6 @@
     </div>
   </div>
 
-  <!-- Pending Macro Detail Modal -->
   <div class="modal-backdrop top-layer" id="pendingDetailBackdrop" onclick="closeBackdrop(event, 'pendingDetailBackdrop')">
     <div class="modal">
       <div class="modal-header">
@@ -718,7 +604,6 @@
     </div>
   </div>
 
-  <!-- Confirm Action Modal -->
   <div class="modal-backdrop top-layer" id="confirmReviewBackdrop" onclick="closeBackdrop(event, 'confirmReviewBackdrop')">
     <div class="modal center">
       <h3 id="confirmTitle">Are you sure?</h3>
@@ -730,7 +615,6 @@
     </div>
   </div>
 
-  <!-- Info Modal -->
   <div class="modal-backdrop" id="modalBackdrop" onclick="closeBackdrop(event, 'modalBackdrop')">
     <div class="modal center">
       <h3 id="modalTitle">Discord Server</h3>
@@ -844,10 +728,45 @@
     const cbsToggleBtn = document.getElementById("cbsToggleBtn");
     const miniToast = document.getElementById("miniToast");
     const modBannerWrap = document.getElementById("modBannerWrap");
-    const modBannerImg = document.getElementById("modBannerImg");
-    const modBannerTitle = document.getElementById("modBannerTitle");
-    const modBannerSub = document.getElementById("modBannerSub");
-    const modBannerCta = document.getElementById("modBannerCta");
+    const loadingScreen = document.getElementById("loadingScreen");
+
+    const trackedImages = new WeakSet();
+    let pendingImages = 0;
+    let hideLoaderTimer = null;
+
+    function syncLoadingScreen() {
+      if (pendingImages > 0) {
+        clearTimeout(hideLoaderTimer);
+        loadingScreen.classList.add("visible");
+      } else {
+        clearTimeout(hideLoaderTimer);
+        hideLoaderTimer = setTimeout(() => {
+          loadingScreen.classList.remove("visible");
+        }, 150);
+      }
+    }
+
+    function trackImageElement(img) {
+      if (!img || trackedImages.has(img) || img.complete) return;
+      trackedImages.add(img);
+      pendingImages += 1;
+      syncLoadingScreen();
+
+      let finished = false;
+      const done = () => {
+        if (finished) return;
+        finished = true;
+        pendingImages = Math.max(0, pendingImages - 1);
+        syncLoadingScreen();
+      };
+
+      img.addEventListener("load", done, { once: true });
+      img.addEventListener("error", done, { once: true });
+    }
+
+    function trackImagesIn(root = document) {
+      root.querySelectorAll("img").forEach((img) => trackImageElement(img));
+    }
 
     function loadLocalModLinks() {
       try {
@@ -886,9 +805,7 @@
       miniToast.textContent = message;
       miniToast.classList.add("visible");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        miniToast.classList.remove("visible");
-      }, durationMs);
+      toastTimer = setTimeout(() => { miniToast.classList.remove("visible"); }, durationMs);
     }
 
     function getRemainingCooldownMs() {
@@ -917,9 +834,7 @@
       const admin = isAdmin();
       adminMenuBtn.classList.toggle("visible", admin);
       if (!admin) editModeEnabled = false;
-      if (toggleEditModeBtn) {
-        toggleEditModeBtn.textContent = editModeEnabled ? "Exit Edit Mode" : "Edit Mode";
-      }
+      if (toggleEditModeBtn) toggleEditModeBtn.textContent = editModeEnabled ? "Exit Edit Mode" : "Edit Mode";
       renderModBanner();
     }
 
@@ -960,39 +875,71 @@
       }
     }
 
-    function getActiveModKey() {
+    function getActiveModKeys() {
+      const keys = [];
       const fmtKey = currentFilter !== "all" ? normalizeFormat(currentFilter) : "";
-      if (fmtKey && MOD_ASSETS[fmtKey]) return fmtKey;
-      if (cbfEnabled) return "cbf";
-      return null;
+      if (fmtKey && MOD_ASSETS[fmtKey]) keys.push(fmtKey);
+      if (cbfEnabled && !keys.includes("cbf")) keys.push("cbf");
+      return keys;
+    }
+
+    function createModCardElement(key) {
+      const asset = MOD_ASSETS[key];
+      const savedUrl = normalizeHttpUrl(modLinks?.[key] || "");
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "mod-banner-btn";
+      btn.onclick = () => {
+        activeModKey = key;
+        handleModBannerClick();
+      };
+
+      const img = document.createElement("img");
+      img.className = "mod-banner-img";
+      img.referrerPolicy = "no-referrer";
+      img.alt = `${asset.label} mod`;
+      img.src = asset.image;
+
+      const title = document.createElement("div");
+      title.className = "mod-banner-title";
+      title.textContent = `${asset.label} Mod`;
+
+      const sub = document.createElement("div");
+      sub.className = "mod-banner-sub";
+      sub.textContent = isAdmin()
+        ? (savedUrl ? "Link configured" : "Click to set link")
+        : (savedUrl ? "Click to download" : "No link yet");
+
+      img.onerror = () => {
+        if (img.dataset.retried !== "1") {
+          img.dataset.retried = "1";
+          const sep = asset.image.includes("?") ? "&" : "?";
+          img.src = `${asset.image}${sep}retry=${Date.now()}`;
+          return;
+        }
+        sub.textContent = "Image blocked/broken";
+      };
+
+      const cta = document.createElement("span");
+      cta.className = "mod-banner-cta";
+      cta.textContent = isAdmin() ? "Edit Mod Link" : "Download Mod";
+
+      btn.append(img, title, sub, cta);
+      trackImageElement(img);
+      return btn;
     }
 
     function renderModBanner() {
-      const key = getActiveModKey();
-      activeModKey = key;
-      if (!key || !MOD_ASSETS[key]) {
+      const keys = getActiveModKeys();
+      modBannerWrap.innerHTML = "";
+      if (!keys.length) {
+        activeModKey = null;
         modBannerWrap.classList.remove("visible");
         return;
       }
-      const asset = MOD_ASSETS[key];
-      const savedUrl = normalizeHttpUrl(modLinks?.[key] || "");
-      modBannerImg.onerror = () => {
-        if (modBannerImg.dataset.fallbackApplied !== "1") {
-          modBannerImg.dataset.fallbackApplied = "1";
-          modBannerImg.src = DEFAULT_THUMB;
-        }
-      };
-      modBannerImg.dataset.fallbackApplied = "0";
-      modBannerImg.src = asset.image;
-      modBannerImg.alt = `${asset.label} mod`;
-      modBannerTitle.textContent = `${asset.label} Mod`;
-      if (isAdmin()) {
-        modBannerSub.textContent = savedUrl ? "Link configured" : "Click to set link";
-        modBannerCta.textContent = "Edit Mod Link";
-      } else {
-        modBannerSub.textContent = savedUrl ? "Click to download" : "No link yet";
-        modBannerCta.textContent = "Download Mod";
-      }
+      activeModKey = keys[0];
+      keys.forEach((key) => modBannerWrap.appendChild(createModCardElement(key)));
       modBannerWrap.classList.add("visible");
     }
 
@@ -1117,13 +1064,7 @@
       if (clean === "medium demon" || clean === "medium_demon") return "Medium Demon";
       if (clean === "easy demon" || clean === "easy_demon") return "Easy Demon";
       if (clean === "no demon" || clean === "no_demon") return "No Demon";
-      if (
-        clean === "verified but unrated (only extreme diff)" ||
-        clean === "verified_but_unrated" ||
-        clean === "verified but unrated"
-      ) {
-        return "Verified but unrated (only extreme diff)";
-      }
+      if (clean === "verified but unrated (only extreme diff)" || clean === "verified_but_unrated" || clean === "verified but unrated") return "Verified but unrated (only extreme diff)";
       if (clean === "possible" || clean === "unverified") return "Possible";
       if (clean === "impossible") return "Impossible";
       return "";
@@ -1232,7 +1173,6 @@
 
       btn.disabled = true;
       btn.textContent = "Saving...";
-
       try {
         const token = await getIdTokenOrThrow();
         const res = await fetch(`${PRIMARY_DB_URL}/settings/discordUrl.json?auth=${encodeURIComponent(token)}`, {
@@ -1283,7 +1223,6 @@
       btn.disabled = true;
       feedback.className = "feedback";
       feedback.textContent = "Verifying...";
-
       try {
         const cred = await signInWithEmailAndPassword(auth, email, pass);
         if (cred.user.uid !== ADMIN_UID) {
@@ -1351,9 +1290,7 @@
         body: JSON.stringify({ type, payload, macro })
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || data?.ok === false) {
-        throw new Error(data?.error || `Webhook proxy HTTP ${res.status}`);
-      }
+      if (!res.ok || data?.ok === false) throw new Error(data?.error || `Webhook proxy HTTP ${res.status}`);
       return data;
     }
 
@@ -1369,9 +1306,7 @@
         const legacyData = legacyMacrosRes && legacyMacrosRes.ok ? await legacyMacrosRes.json() : {};
         const downloadsData = downloadsRes && downloadsRes.ok ? await downloadsRes.json() : {};
 
-        if (!newMacrosRes?.ok && !legacyMacrosRes?.ok) {
-          throw new Error("Could not load macros from either database");
-        }
+        if (!newMacrosRes?.ok && !legacyMacrosRes?.ok) throw new Error("Could not load macros from either database");
 
         const mergedRaw = {
           ...(legacyData && typeof legacyData === "object" ? legacyData : {}),
@@ -1412,9 +1347,7 @@
 
     function sortMacrosList(list) {
       const copy = [...list];
-      if (currentSort === "popular") {
-        return copy.sort((a, b) => (b.downloads - a.downloads) || (b.createdAt - a.createdAt));
-      }
+      if (currentSort === "popular") return copy.sort((a, b) => (b.downloads - a.downloads) || (b.createdAt - a.createdAt));
       return copy.sort((a, b) => b.createdAt - a.createdAt);
     }
 
@@ -1477,6 +1410,8 @@
           </div>
         </article>
       `).join("");
+
+      trackImagesIn(macroGrid);
     }
 
     function findPublishedMacro(id) {
@@ -1562,12 +1497,10 @@
     async function triggerMacroDownload(id) {
       const macro = findPublishedMacro(id);
       if (!macro || !macro.url) return;
-
       window.open(macro.url, "_blank", "noopener,noreferrer");
 
       const endpoint = `${DOWNLOADS_DB_URL}/downloads/${encodeURIComponent(macro.id)}.json`;
       let nextCount = (Number(macro.downloads) || 0) + 1;
-
       try {
         const currentRes = await fetch(endpoint);
         if (currentRes.ok) {
@@ -1629,7 +1562,6 @@
       btn.textContent = "Verifying image & submitting...";
       try {
         await sendWebhookEmbed("pending", macro);
-
         const res = await fetch(`${MACROS_DB_URL}/pending_macros.json`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1698,6 +1630,7 @@
       const img = document.getElementById("detailImage");
       img.src = macro.imageUrl;
       img.onerror = () => { img.src = DEFAULT_THUMB; };
+      trackImageElement(img);
       document.getElementById("detailRows").innerHTML = `
         <div><strong>ID:</strong> ${escapeHtml(macro.levelId)}</div>
         <div><strong>Level Creator:</strong> ${escapeHtml(macro.creator)}</div>
@@ -1730,9 +1663,7 @@
       confirmBtn.disabled = true;
       confirmBtn.textContent = "Processing...";
       try {
-        if (type !== "ignored") {
-          await sendWebhookEmbed(type, macro);
-        }
+        if (type !== "ignored") await sendWebhookEmbed(type, macro);
         if (type === "accepted") {
           const postEndpoint = await macrosDbUrl("macros.json");
           const postRes = await fetch(postEndpoint, {
@@ -1839,6 +1770,7 @@
       renderMacros();
     });
 
+    trackImageElement(document.getElementById("siteLogoImg"));
     syncAdminUI();
     loadPublicModLinks();
     loadMacros();
