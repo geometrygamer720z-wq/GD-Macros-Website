@@ -107,7 +107,7 @@
     .hero h2 { font-size: clamp(28px, 5vw, 44px); font-weight: 800; letter-spacing: -1px; margin-bottom: 12px; }
     .hero p { color: var(--muted); max-width: 600px; margin: 0 auto 28px; font-size: 15px; }
 
-    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 24px; background: var(--surface); padding: 14px; border-radius: var(--radius); border: 1px solid var(--border); }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 16px; background: var(--surface); padding: 14px; border-radius: var(--radius); border: 1px solid var(--border); }
     .search-box { flex: 1; min-width: 240px; position: relative; }
     .search-box input { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 11px 14px 11px 38px; border-radius: 10px; font-size: 14px; outline: none; transition: border-color 0.2s; }
     .search-box input:focus { border-color: #ffffff; }
@@ -154,6 +154,68 @@
     .split-mode-half.active {
       background: #1a2e22;
       color: #86efac;
+    }
+
+    .mod-banner-wrap {
+      display: none;
+      margin-bottom: 18px;
+    }
+    .mod-banner-wrap.visible {
+      display: block;
+    }
+    .mod-banner-btn {
+      position: relative;
+      display: block;
+      width: 100%;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: var(--surface);
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.18s ease, transform 0.18s ease;
+    }
+    .mod-banner-btn:hover {
+      border-color: #4b5563;
+      transform: translateY(-1px);
+    }
+    .mod-banner-img {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+      display: block;
+      background: var(--bg);
+    }
+    .mod-banner-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.85) 100%);
+    }
+    .mod-banner-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #ffffff;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+    }
+    .mod-banner-sub {
+      font-size: 12px;
+      color: #d1d5db;
+    }
+    .mod-banner-cta {
+      padding: 7px 13px;
+      border-radius: 9px;
+      background: #ffffff;
+      color: #000000;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .status-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; font-size: 13px; color: var(--muted); }
@@ -236,6 +298,7 @@
       .detail-actions { grid-template-columns: 1fr; }
       .fab-add { right: 16px; bottom: 16px; padding: 13px 16px; }
       .mini-toast { left: 16px; right: 16px; bottom: 82px; max-width: none; }
+      .mod-banner-img { height: 120px; }
     }
   </style>
 </head>
@@ -253,8 +316,8 @@
       </div>
       <div class="nav-actions">
         <button class="btn btn-discord" type="button" onclick="handleDiscordButton()">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028z"/>
+          <svg width="19" height="15" viewBox="0 0 127.14 96.36" fill="currentColor" aria-hidden="true">
+            <path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1A105.25,105.25,0,0,0,126.6,80.22h0C129.24,52.84,122.09,29.11,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74S54,46,53.89,53,48.84,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.25,60,73.25,53s5-12.74,11.44-12.74S96.23,46,96.12,53,91.08,65.69,84.69,65.69Z"/>
           </svg>
           <span>Discord</span>
         </button>
@@ -306,6 +369,19 @@
       </div>
     </section>
 
+    <section class="mod-banner-wrap" id="modBannerWrap" aria-label="Mod download">
+      <button class="mod-banner-btn" id="modBannerBtn" type="button" onclick="handleModBannerClick()">
+        <img class="mod-banner-img" id="modBannerImg" src="" alt="Mod preview" />
+        <div class="mod-banner-overlay">
+          <div>
+            <div class="mod-banner-title" id="modBannerTitle">Mod</div>
+            <div class="mod-banner-sub" id="modBannerSub">Click to download</div>
+          </div>
+          <span class="mod-banner-cta" id="modBannerCta">Download Mod</span>
+        </div>
+      </button>
+    </section>
+
     <div class="status-bar">
       <span id="countText">Loading macros...</span>
       <span class="db-status">
@@ -336,6 +412,24 @@
     </svg>
     <span>Submit Macro</span>
   </button>
+
+  <!-- Admin Mod Link Modal -->
+  <div class="modal-backdrop" id="modLinkBackdrop" onclick="closeBackdrop(event, 'modLinkBackdrop')">
+    <div class="modal center">
+      <div class="modal-header">
+        <h3 id="modLinkTitle">Mod Link</h3>
+        <button class="close-btn" type="button" onclick="closeModalById('modLinkBackdrop')" aria-label="Close">&times;</button>
+      </div>
+      <form class="form-grid" id="modLinkForm">
+        <div class="field">
+          <label for="modLinkInput">Download URL</label>
+          <input type="url" id="modLinkInput" required placeholder="https://example.com/mod-download" />
+        </div>
+        <button class="btn btn-primary" type="submit" id="saveModLinkBtn">Save Mod Link</button>
+        <div class="feedback" id="modLinkFeedback"></div>
+      </form>
+    </div>
+  </div>
 
   <!-- Macro Submission Modal -->
   <div class="modal-backdrop" id="submitModalBackdrop" onclick="closeBackdrop(event, 'submitModalBackdrop')">
@@ -679,6 +773,16 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
 
+    const MOD_ASSETS = {
+      slc: { label: "Slc", image: "https://files.catbox.moe/x9pzkz.jpg" },
+      cml: { label: "Cml", image: "https://files.catbox.moe/qog6jv.png" },
+      ttr: { label: "Ttr", image: "https://files.catbox.moe/oocqwi.png" },
+      gdr: { label: "Gdr", image: "https://files.catbox.moe/g7o7yo.jpg" },
+      gdr2: { label: "Gdr2", image: "https://files.catbox.moe/mhhevz.png" },
+      aml: { label: "Aml", image: "https://files.catbox.moe/7g5ux9.webp" },
+      cbf: { label: "CBF", image: "https://files.catbox.moe/8kc7ha.png" }
+    };
+
     const WEBHOOK_ROLE_IDS = {
       pending: "1585015347038261288",
       accepted: "1585014969466884208",
@@ -713,12 +817,15 @@
     };
 
     const DISCORD_LINK_STORAGE_KEY = "gd_macros_web_discord_url_v1";
+    const MOD_LINKS_STORAGE_KEY = "gd_macros_web_mod_links_v1";
     const SUBMIT_COOLDOWN_KEY = "gd_macros_web_submit_cooldown_until_v1";
     const SUBMIT_COOLDOWN_MS = 150 * 1000;
     const DEFAULT_THUMB = "https://ezfiles.net/api/share/0e16dbb5e36b8a061dfa7684b888612a/stream";
 
     let currentUser = null;
     let adminSettings = null;
+    let modLinks = loadLocalModLinks();
+    let activeModKey = null;
     let allMacros = [];
     let pendingMacros = [];
     let selectedPendingMacro = null;
@@ -744,6 +851,24 @@
     const cbfToggleBtn = document.getElementById("cbfToggleBtn");
     const cbsToggleBtn = document.getElementById("cbsToggleBtn");
     const miniToast = document.getElementById("miniToast");
+    const modBannerWrap = document.getElementById("modBannerWrap");
+    const modBannerImg = document.getElementById("modBannerImg");
+    const modBannerTitle = document.getElementById("modBannerTitle");
+    const modBannerSub = document.getElementById("modBannerSub");
+    const modBannerCta = document.getElementById("modBannerCta");
+
+    function loadLocalModLinks() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(MOD_LINKS_STORAGE_KEY) || "{}");
+        return parsed && typeof parsed === "object" ? parsed : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveLocalModLinks() {
+      localStorage.setItem(MOD_LINKS_STORAGE_KEY, JSON.stringify(modLinks));
+    }
 
     function isAdmin() {
       return Boolean(currentUser && currentUser.uid === ADMIN_UID);
@@ -803,6 +928,20 @@
       if (toggleEditModeBtn) {
         toggleEditModeBtn.textContent = editModeEnabled ? "Exit Edit Mode" : "Edit Mode";
       }
+      renderModBanner();
+    }
+
+    async function loadPublicModLinks() {
+      try {
+        const res = await fetch(`${PRIMARY_DB_URL}/settings/modLinks.json`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && typeof data === "object") {
+          modLinks = { ...modLinks, ...data };
+          saveLocalModLinks();
+          renderModBanner();
+        }
+      } catch (_) {}
     }
 
     async function loadAdminSettings() {
@@ -819,10 +958,113 @@
           discordServerUrl = adminSettings.discordUrl.trim();
           localStorage.setItem(DISCORD_LINK_STORAGE_KEY, discordServerUrl);
         }
+        if (adminSettings?.modLinks && typeof adminSettings.modLinks === "object") {
+          modLinks = { ...modLinks, ...adminSettings.modLinks };
+          saveLocalModLinks();
+          renderModBanner();
+        }
       } catch (err) {
         console.error(err);
       }
     }
+
+    function getActiveModKey() {
+      const fmtKey = currentFilter !== "all" ? normalizeFormat(currentFilter) : "";
+      if (fmtKey && MOD_ASSETS[fmtKey]) return fmtKey;
+      if (cbfEnabled) return "cbf";
+      return null;
+    }
+
+    function renderModBanner() {
+      const key = getActiveModKey();
+      activeModKey = key;
+      if (!key || !MOD_ASSETS[key]) {
+        modBannerWrap.classList.remove("visible");
+        return;
+      }
+      const asset = MOD_ASSETS[key];
+      const savedUrl = normalizeHttpUrl(modLinks?.[key] || "");
+      modBannerImg.src = asset.image;
+      modBannerImg.alt = `${asset.label} mod`;
+      modBannerTitle.textContent = `${asset.label} Mod`;
+      if (isAdmin()) {
+        modBannerSub.textContent = savedUrl ? `Link: ${savedUrl}` : "Admin: click to set download link";
+        modBannerCta.textContent = "Edit Mod Link";
+      } else {
+        modBannerSub.textContent = savedUrl ? "Click to download this mod" : "Download link not set yet";
+        modBannerCta.textContent = "Download Mod";
+      }
+      modBannerWrap.classList.add("visible");
+    }
+
+    function handleModBannerClick() {
+      const key = activeModKey;
+      if (!key || !MOD_ASSETS[key]) return;
+      if (isAdmin()) {
+        openModLinkModal(key);
+        return;
+      }
+      const url = normalizeHttpUrl(modLinks?.[key] || "");
+      if (url) {
+        window.open(url, "_blank", "noopener,noreferrer");
+      } else {
+        openInfoModal(`${MOD_ASSETS[key].label} Mod`, "Download link is not set yet.");
+      }
+    }
+
+    function openModLinkModal(key) {
+      activeModKey = key;
+      const asset = MOD_ASSETS[key];
+      document.getElementById("modLinkTitle").textContent = `${asset.label} Mod Link`;
+      document.getElementById("modLinkInput").value = modLinks?.[key] || "";
+      document.getElementById("modLinkFeedback").textContent = "";
+      document.getElementById("modLinkBackdrop").classList.add("open");
+    }
+
+    document.getElementById("modLinkForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!isAdmin() || !activeModKey) return;
+      const key = activeModKey;
+      const input = document.getElementById("modLinkInput");
+      const feedback = document.getElementById("modLinkFeedback");
+      const btn = document.getElementById("saveModLinkBtn");
+      const cleanUrl = normalizeHttpUrl(input.value);
+
+      if (!cleanUrl) {
+        feedback.className = "feedback err";
+        feedback.textContent = "Enter a valid http/https download link.";
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+      try {
+        const token = await getIdTokenOrThrow();
+        const res = await fetch(`${PRIMARY_DB_URL}/settings/modLinks/${encodeURIComponent(key)}.json?auth=${encodeURIComponent(token)}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(cleanUrl)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        modLinks[key] = cleanUrl;
+        saveLocalModLinks();
+        renderModBanner();
+        feedback.className = "feedback ok";
+        feedback.textContent = "Mod link saved.";
+        setTimeout(() => closeModalById("modLinkBackdrop"), 650);
+      } catch (err) {
+        console.error(err);
+        modLinks[key] = cleanUrl;
+        saveLocalModLinks();
+        renderModBanner();
+        feedback.className = "feedback ok";
+        feedback.textContent = "Saved locally (check Firebase rules for public sync).";
+        setTimeout(() => closeModalById("modLinkBackdrop"), 900);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Save Mod Link";
+      }
+    });
 
     async function logoutAdmin() {
       if (!isAdmin()) return;
@@ -1157,6 +1399,7 @@
       cbfToggleBtn.classList.toggle("active", cbfEnabled);
       cbfToggleBtn.setAttribute("aria-pressed", String(cbfEnabled));
       cbfToggleBtn.textContent = cbfEnabled ? "CBF: ON" : "CBF: OFF";
+      renderModBanner();
       renderMacros();
     }
 
@@ -1552,6 +1795,7 @@
 
     Object.assign(window, {
       handleDiscordButton,
+      handleModBannerClick,
       openAdminOptionsModal,
       toggleCbfFilter,
       toggleCbsFilter,
@@ -1583,6 +1827,7 @@
       document.querySelectorAll("#filterBar .chip").forEach((c) => c.classList.remove("active"));
       chip.classList.add("active");
       currentFilter = chip.dataset.filter;
+      renderModBanner();
       renderMacros();
     });
 
@@ -1596,6 +1841,7 @@
     });
 
     syncAdminUI();
+    loadPublicModLinks();
     loadMacros();
   </script>
 </body>
