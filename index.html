@@ -1104,8 +1104,11 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ type, payload, macro })
       });
-      if (!res.ok) throw new Error(`Webhook proxy HTTP ${res.status}`);
-      return { imageDropped: false };
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data?.ok === false) {
+        throw new Error(data?.error || `Webhook proxy HTTP ${res.status}`);
+      }
+      return data;
     }
 
     async function loadMacros() {
@@ -1376,8 +1379,10 @@
       }
 
       btn.disabled = true;
-      btn.textContent = "Submitting...";
+      btn.textContent = "Verifying image & submitting...";
       try {
+        await sendWebhookEmbed("pending", macro);
+
         const res = await fetch(`${MACROS_DB_URL}/pending_macros.json`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1385,19 +1390,15 @@
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-        await sendWebhookEmbed("pending", macro).catch((err) => {
-          console.error("Submitted webhook error:", err);
-        });
-
         startSubmitCooldown();
         feedback.className = "feedback ok";
-        feedback.textContent = "Macro submitted to pending review.";
+        feedback.textContent = "Macro submitted with image to pending review.";
         e.target.reset();
         setTimeout(() => closeModalById("submitModalBackdrop"), 1200);
       } catch (err) {
         console.error(err);
         feedback.className = "feedback err";
-        feedback.textContent = "Failed to submit macro.";
+        feedback.textContent = `Blocked: ${err?.message || "Image webhook failed after 10 attempts."}`;
       } finally {
         btn.disabled = false;
         btn.textContent = "Send to Submitted Macros";
@@ -1483,7 +1484,7 @@
       confirmBtn.textContent = "Processing...";
       try {
         if (type !== "ignored") {
-          await sendWebhookEmbed(type, macro).catch(() => {});
+          await sendWebhookEmbed(type, macro);
         }
         if (type === "accepted") {
           const postEndpoint = await macrosDbUrl("macros.json");
@@ -1525,7 +1526,9 @@
         if (type === "accepted") await loadMacros();
       } catch (err) {
         console.error(err);
-        document.getElementById("detailFeedback").textContent = "Action failed.";
+        const detailFeedback = document.getElementById("detailFeedback");
+        detailFeedback.className = "feedback err";
+        detailFeedback.textContent = `Blocked: ${err?.message || "Image webhook failed after 10 attempts."}`;
         closeModalById("confirmReviewBackdrop");
       } finally {
         confirmBtn.disabled = false;
