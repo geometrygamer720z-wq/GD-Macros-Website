@@ -46,21 +46,6 @@
 
     .container { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
 
-    .loading-screen {
-      position: fixed;
-      inset: 0;
-      z-index: 250;
-      background: var(--bg);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.25s ease;
-    }
-    .loading-screen.visible { opacity: 1; pointer-events: all; }
-    .loading-text { font-size: 20px; font-weight: 700; letter-spacing: 0.08em; color: var(--text); }
-
     header {
       position: sticky;
       top: 0;
@@ -221,10 +206,6 @@
   </style>
 </head>
 <body>
-  <div class="loading-screen" id="loadingScreen" aria-live="polite">
-    <div class="loading-text">Loading</div>
-  </div>
-
   <header>
     <div class="container nav">
       <div class="brand">
@@ -728,45 +709,6 @@
     const cbsToggleBtn = document.getElementById("cbsToggleBtn");
     const miniToast = document.getElementById("miniToast");
     const modBannerWrap = document.getElementById("modBannerWrap");
-    const loadingScreen = document.getElementById("loadingScreen");
-
-    const trackedImages = new WeakSet();
-    let pendingImages = 0;
-    let hideLoaderTimer = null;
-
-    function syncLoadingScreen() {
-      if (pendingImages > 0) {
-        clearTimeout(hideLoaderTimer);
-        loadingScreen.classList.add("visible");
-      } else {
-        clearTimeout(hideLoaderTimer);
-        hideLoaderTimer = setTimeout(() => {
-          loadingScreen.classList.remove("visible");
-        }, 150);
-      }
-    }
-
-    function trackImageElement(img) {
-      if (!img || trackedImages.has(img) || img.complete) return;
-      trackedImages.add(img);
-      pendingImages += 1;
-      syncLoadingScreen();
-
-      let finished = false;
-      const done = () => {
-        if (finished) return;
-        finished = true;
-        pendingImages = Math.max(0, pendingImages - 1);
-        syncLoadingScreen();
-      };
-
-      img.addEventListener("load", done, { once: true });
-      img.addEventListener("error", done, { once: true });
-    }
-
-    function trackImagesIn(root = document) {
-      root.querySelectorAll("img").forEach((img) => trackImageElement(img));
-    }
 
     function loadLocalModLinks() {
       try {
@@ -926,7 +868,6 @@
       cta.textContent = isAdmin() ? "Edit Mod Link" : "Download Mod";
 
       btn.append(img, title, sub, cta);
-      trackImageElement(img);
       return btn;
     }
 
@@ -1410,8 +1351,6 @@
           </div>
         </article>
       `).join("");
-
-      trackImagesIn(macroGrid);
     }
 
     function findPublishedMacro(id) {
@@ -1630,7 +1569,6 @@
       const img = document.getElementById("detailImage");
       img.src = macro.imageUrl;
       img.onerror = () => { img.src = DEFAULT_THUMB; };
-      trackImageElement(img);
       document.getElementById("detailRows").innerHTML = `
         <div><strong>ID:</strong> ${escapeHtml(macro.levelId)}</div>
         <div><strong>Level Creator:</strong> ${escapeHtml(macro.creator)}</div>
@@ -1770,7 +1708,6 @@
       renderMacros();
     });
 
-    trackImageElement(document.getElementById("siteLogoImg"));
     syncAdminUI();
     loadPublicModLinks();
     loadMacros();
