@@ -367,7 +367,7 @@
           <circle cx="11" cy="11" r="8"></circle>
           <path d="m21 21-4.3-4.3"></path>
         </svg>
-        <input type="text" id="searchInput" placeholder="Search by level name, ID, level creator, macro creator, status, or format..." />
+        <input type="text" id="searchInput" placeholder="Search by level name, ID, level creator, macro creator, difficulty, or format..." />
       </div>
       <div class="filters-wrap">
         <div class="sort-group" id="sortBar" aria-label="Sort macros">
@@ -561,7 +561,7 @@
             </select>
           </div>
           <div class="field">
-            <label for="macroStatus">Status</label>
+            <label for="macroStatus">Difficulty</label>
             <select id="macroStatus" name="macroStatus" required>
               <option value="" selected disabled>Unselected</option>
               <option value="Extreme Demon">Extreme Demon</option>
@@ -653,7 +653,7 @@
             </select>
           </div>
           <div class="field">
-            <label for="editMacroStatus">Status</label>
+            <label for="editMacroStatus">Difficulty</label>
             <select id="editMacroStatus" name="editMacroStatus" required>
               <option value="" disabled>Unselected</option>
               <option value="Extreme Demon">Extreme Demon</option>
@@ -845,7 +845,17 @@
     const WEBHOOK_ROLE_IDS = {
       pending: "1585015347038261288",
       accepted: "1585014969466884208",
-      rejected: "1585015046562521219"
+      rejected: "1585015046562521219",
+      report: "1586938657665978509"
+    };
+
+    const REPORT_REASON_EMOJIS = {
+      "MediaFire link not working": "<:mediafire:1586939456462651485>",
+      "Macro not working": "<:rejected:1585020425992151195>",
+      "Incorrect format": "<:incorrectformat:1586941009764548628>",
+      "Incorrect details": "<:more:1586941550527778928>",
+      "Incorrect level ID": "<:incorrectid:1586941075669393458>",
+      "Incorrect difficulty": "<:incorrectdifficulty:1586940909931593749>"
     };
 
     const FALLBACK_FORMAT_EMOJIS = {
@@ -860,7 +870,8 @@
     const FALLBACK_STATUS_EMOJIS = {
       pending: "<:emoji_16:1585024577199800360>",
       accepted: "<:accepted:1585020395650687196>",
-      rejected: "<:rejected:1585020425992151195>"
+      rejected: "<:rejected:1585020425992151195>",
+      report: "<:broken:1586939084855578716>"
     };
 
     const FALLBACK_MACRO_STATUS_EMOJIS = {
@@ -1472,15 +1483,17 @@
       const statusEmoji = {
         pending: getEmojiTag("webhook_submitted", FALLBACK_STATUS_EMOJIS.pending),
         accepted: getEmojiTag("webhook_accepted", FALLBACK_STATUS_EMOJIS.accepted),
-        rejected: getEmojiTag("webhook_rejected", FALLBACK_STATUS_EMOJIS.rejected)
+        rejected: getEmojiTag("webhook_rejected", FALLBACK_STATUS_EMOJIS.rejected),
+        report: getEmojiTag("webhook_report", FALLBACK_STATUS_EMOJIS.report)
       }[type];
 
       const titles = {
         pending: `${statusEmoji} Submitted macro`,
         accepted: `${statusEmoji} Accepted macro`,
-        rejected: `${statusEmoji} Rejected macro`
+        rejected: `${statusEmoji} Rejected macro`,
+        report: `${statusEmoji} Reported macro`
       };
-      const colors = { pending: 0xf59e0b, accepted: 0x22c55e, rejected: 0xef4444 };
+      const colors = { pending: 0xf59e0b, accepted: 0x22c55e, rejected: 0xef4444, report: 0x22c55e };
       const roleId = WEBHOOK_ROLE_IDS[type];
       const embedImageUrl = normalizeHttpUrl(imageUrlOverride || macro.imageUrl) || DEFAULT_THUMB;
       const modeLabel = getPhysicsModeLabel(macro);
@@ -1496,7 +1509,7 @@
             `ID: \`${macro.levelId}\` • GD \`${macro.version}\` • Mode: \`${modeLabel}\`\n` +
             `Uploaded by: **${macro.uploader}**\n\n` +
             `Macro:\n${formatMacroLine(macro.bot)}\n\n` +
-            `Status:\n${formatStatusLine(macro.status)}\n\n` +
+            `Difficulty:\n${formatStatusLine(macro.status)}\n\n` +
             `Download: ${macro.url}`,
           image: { url: embedImageUrl },
           timestamp: new Date().toISOString()
@@ -1543,23 +1556,35 @@
       }
 
       const reason = selected.value;
+      const reasonEmoji = REPORT_REASON_EMOJIS[reason] || "";
       const macro = reportingMacro;
+      const reportEmoji = getEmojiTag("webhook_report", FALLBACK_STATUS_EMOJIS.report);
+      const roleId = WEBHOOK_ROLE_IDS.report;
+      const embedImageUrl = normalizeHttpUrl(macro.imageUrl) || DEFAULT_THUMB;
+      const modeLabel = getPhysicsModeLabel(macro);
+
       const payload = {
+        content: roleId ? `<@&${roleId}>` : undefined,
+        allowed_mentions: roleId ? { roles: [roleId] } : undefined,
         embeds: [{
-          title: "Macro Report",
+          title: `${reportEmoji} Reported macro`,
           color: 0x22c55e,
           description:
             `**${macro.name}** • Level by **${macro.creator}** • Macro by **${macro.macroCreator}**\n` +
-            `ID: \`${macro.levelId}\` • Format: \`${macro.bot}\` • Status: \`${macro.status}\` • GD \`${macro.version}\`\n\n` +
-            `**Reason:** ${reason}\n` +
-            (note ? `**Extra details:** ${note}\n` : "") +
-            (macro.url ? `**Download:** ${macro.url}` : ""),
+            `ID: \`${macro.levelId}\` • GD \`${macro.version}\` • Mode: \`${modeLabel}\`\n` +
+            `Uploaded by: **${macro.uploader}**\n\n` +
+            `Macro:\n${formatMacroLine(macro.bot)}\n\n` +
+            `Difficulty:\n${formatStatusLine(macro.status)}\n\n` +
+            `Report:\n${reasonEmoji ? `${reasonEmoji} ` : ""}${reason}` +
+            (note ? `\n\nExtra:\n${note}` : "") +
+            (macro.url ? `\n\nDownload: ${macro.url}` : ""),
+          image: { url: embedImageUrl },
           timestamp: new Date().toISOString()
         }]
       };
 
       btn.disabled = true;
-      btn.textContent = "Sending...";
+      btn.textContent = "Verifying image & sending...";
       try {
         const res = await fetch(WEBHOOK_PROXY_URL, {
           method: "POST",
@@ -1917,7 +1942,7 @@
         <div><strong>Level Creator:</strong> ${escapeHtml(macro.creator)}</div>
         <div><strong>Macro Creator:</strong> ${escapeHtml(macro.macroCreator)}</div>
         <div><strong>Format:</strong> ${escapeHtml(macro.bot)}</div>
-        <div><strong>Status:</strong> ${escapeHtml(macro.status)}</div>
+        <div><strong>Difficulty:</strong> ${escapeHtml(macro.status)}</div>
         <div><strong>GD Version:</strong> ${escapeHtml(macro.version)}</div>
         <div><strong>Uploaded By:</strong> ${escapeHtml(macro.uploader)}</div>
         <div><strong>Mode:</strong> ${escapeHtml(getPhysicsModeLabel(macro))}</div>
