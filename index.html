@@ -77,6 +77,8 @@
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-primary { background: #ffffff; border-color: #ffffff; color: #000000; }
     .btn-primary:hover:not(:disabled) { background: #e5e7eb; border-color: #e5e7eb; }
+    .btn-report { background: #22c55e; border-color: #22c55e; color: #000000; }
+    .btn-report:hover:not(:disabled) { background: #16a34a; border-color: #16a34a; }
     .btn-discord { background: rgba(88, 101, 242, 0.92); border-color: rgba(255, 255, 255, 0.16); color: #fff; }
     .btn-discord:hover:not(:disabled) { background: #4752c4; border-color: rgba(255, 255, 255, 0.25); }
 
@@ -251,8 +253,45 @@
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .field { display: flex; flex-direction: column; gap: 6px; }
     .field label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
-    .field input, .field select { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 11px 12px; border-radius: 10px; font-size: 14px; outline: none; font-family: inherit; }
-    .field input:focus, .field select:focus { border-color: #ffffff; }
+    .field input, .field select, .field textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 11px 12px; border-radius: 10px; font-size: 14px; outline: none; font-family: inherit; }
+    .field textarea { min-height: 84px; resize: vertical; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: #ffffff; }
+
+    .radio-list { display: flex; flex-direction: column; gap: 8px; text-align: left; }
+    .radio-option {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .radio-option:hover { border-color: #32323d; background: var(--surface-hover); }
+    .radio-option input { position: absolute; opacity: 0; pointer-events: none; }
+    .radio-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: border-color 0.15s ease;
+    }
+    .radio-option input:checked + .radio-dot { border-color: #22c55e; }
+    .radio-option input:checked + .radio-dot::after {
+      content: "";
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #22c55e;
+    }
 
     .checkbox-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .checkbox-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; font-size: 13px; cursor: pointer; }
@@ -382,6 +421,55 @@
     </svg>
     <span>Submit Macro</span>
   </button>
+
+  <div class="modal-backdrop" id="reportMacroBackdrop" onclick="closeBackdrop(event, 'reportMacroBackdrop')">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="reportModalTitle">Report Macro</h3>
+        <button class="close-btn" type="button" onclick="closeModalById('reportMacroBackdrop')" aria-label="Close">&times;</button>
+      </div>
+      <form class="form-grid" id="reportMacroForm" novalidate>
+        <div class="radio-list" role="radiogroup" aria-label="Report reason">
+          <label class="radio-option">
+            <input type="radio" name="reportReason" value="MediaFire link not working" />
+            <span class="radio-dot" aria-hidden="true"></span>
+            <span>MediaFire link not working</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="reportReason" value="Macro not working" />
+            <span class="radio-dot" aria-hidden="true"></span>
+            <span>Macro not working</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="reportReason" value="Incorrect format" />
+            <span class="radio-dot" aria-hidden="true"></span>
+            <span>Incorrect format</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="reportReason" value="Incorrect details" />
+            <span class="radio-dot" aria-hidden="true"></span>
+            <span>Incorrect details</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="reportReason" value="Incorrect level ID" />
+            <span class="radio-dot" aria-hidden="true"></span>
+            <span>Incorrect level ID</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="reportReason" value="Incorrect difficulty" />
+            <span class="radio-dot" aria-hidden="true"></span>
+            <span>Incorrect difficulty</span>
+          </label>
+        </div>
+        <div class="field">
+          <label for="reportExtraNote">Additional details (optional)</label>
+          <textarea id="reportExtraNote" maxlength="400" placeholder="Add anything extra..."></textarea>
+        </div>
+        <button class="btn btn-report" type="submit" id="submitReportBtn">Send Report</button>
+        <div class="feedback" id="reportFeedback"></div>
+      </form>
+    </div>
+  </div>
 
   <div class="modal-backdrop" id="modLinkBackdrop" onclick="closeBackdrop(event, 'modLinkBackdrop')">
     <div class="modal center">
@@ -800,6 +888,7 @@
     let allMacros = [];
     let pendingMacros = [];
     let selectedPendingMacro = null;
+    let reportingMacro = null;
     let editingMacro = null;
     let pendingDecisionType = null;
     let editModeEnabled = false;
@@ -1426,6 +1515,74 @@
       return data;
     }
 
+    function openReportMacroModal(id) {
+      const macro = findPublishedMacro(id);
+      if (!macro) return;
+      reportingMacro = macro;
+      document.getElementById("reportModalTitle").textContent = `Report: ${macro.name}`;
+      document.querySelectorAll('input[name="reportReason"]').forEach((el) => { el.checked = false; });
+      document.getElementById("reportExtraNote").value = "";
+      document.getElementById("reportFeedback").className = "feedback";
+      document.getElementById("reportFeedback").textContent = "";
+      document.getElementById("reportMacroBackdrop").classList.add("open");
+    }
+
+    document.getElementById("reportMacroForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!reportingMacro) return;
+      const selected = document.querySelector('input[name="reportReason"]:checked');
+      const feedback = document.getElementById("reportFeedback");
+      const btn = document.getElementById("submitReportBtn");
+      const note = document.getElementById("reportExtraNote").value.trim();
+
+      if (!selected) {
+        feedback.className = "feedback err";
+        feedback.textContent = "Please select one reason.";
+        return;
+      }
+
+      const reason = selected.value;
+      const macro = reportingMacro;
+      const payload = {
+        embeds: [{
+          title: "Macro Report",
+          color: 0x22c55e,
+          description:
+            `**${macro.name}** • Level by **${macro.creator}** • Macro by **${macro.macroCreator}**\n` +
+            `ID: \`${macro.levelId}\` • Format: \`${macro.bot}\` • Status: \`${macro.status}\` • GD \`${macro.version}\`\n\n` +
+            `**Reason:** ${reason}\n` +
+            (note ? `**Extra details:** ${note}\n` : "") +
+            (macro.url ? `**Download:** ${macro.url}` : ""),
+          timestamp: new Date().toISOString()
+        }]
+      };
+
+      btn.disabled = true;
+      btn.textContent = "Sending...";
+      try {
+        const res = await fetch(WEBHOOK_PROXY_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type: "report", payload, macro, reason, note })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data?.ok === false) throw new Error(data?.error || `Webhook HTTP ${res.status}`);
+        feedback.className = "feedback ok";
+        feedback.textContent = "Report sent.";
+        setTimeout(() => {
+          closeModalById("reportMacroBackdrop");
+          reportingMacro = null;
+        }, 700);
+      } catch (err) {
+        console.error(err);
+        feedback.className = "feedback err";
+        feedback.textContent = err?.message || "Could not send report.";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Send Report";
+      }
+    });
+
     async function loadMacros() {
       try {
         const [newMacrosRes, legacyMacrosRes, downloadsRes] = await Promise.all([
@@ -1535,6 +1692,7 @@
             <div class="card-footer">
               <span class="uploader">Uploaded by ${escapeHtml(m.uploader)}</span>
               <div class="card-actions">
+                <button class="btn btn-report" type="button" onclick="openReportMacroModal('${escapeHtml(m.id)}')" style="padding:7px 14px;font-size:13px;">Report Macro</button>
                 ${m.url ? `<button class="btn btn-primary" type="button" onclick="triggerMacroDownload('${escapeHtml(m.id)}')" style="padding:7px 14px;font-size:13px;">Download</button>` : ""}
                 ${showEditButtons ? `<button class="btn" type="button" onclick="openEditMacroModal('${escapeHtml(m.id)}')" style="padding:7px 12px;font-size:13px;">Edit</button>` : ""}
               </div>
@@ -1865,6 +2023,7 @@
       closeModalById,
       closeBackdrop,
       triggerMacroDownload,
+      openReportMacroModal,
       openEditMacroModal,
       openPendingDetail,
       askReviewConfirm,
