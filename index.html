@@ -816,8 +816,9 @@
     const ADMIN_UID = "xHwsrBi35PXfFwpGsMdFSr7uSco2";
     const FIREBASE_WEB_API_KEY = "AIzaSyB3Vs1GOQ2tFJo_Q-rVrN31QRfpKlIQGh4";
     const PRIMARY_DB_URL = "https://impossible-levels-macros-default-rtdb.firebaseio.com";
-    const MACROS_DB_URL = "https://gd-macros-website-default-rtdb.firebaseio.com";
-    const MOD_ASSETS_DB_URL = "https://gd-macros-website-default-rtdb.firebaseio.com";
+    const PUBLIC_DB_URL = "https://gd-macros-website-default-rtdb.firebaseio.com";
+    const MACROS_DB_URL = PUBLIC_DB_URL;
+    const MOD_ASSETS_DB_URL = PUBLIC_DB_URL;
     const DOWNLOADS_DB_URL = "https://ilmw-extras-default-rtdb.firebaseio.com";
     const WEBHOOK_PROXY_URL = "https://gdmacroweb.geometrygamer720z.workers.dev";
 
@@ -924,7 +925,7 @@
 
     async function dbUrl(baseUrl, path) {
       const cleanPath = path.replace(/^\/+/, "");
-      if (isAdmin()) {
+      if (baseUrl === PRIMARY_DB_URL && isAdmin()) {
         try {
           const token = await getIdTokenOrThrow();
           return `${baseUrl}/${cleanPath}?auth=${encodeURIComponent(token)}`;
@@ -1585,24 +1586,17 @@
 
     async function loadMacros() {
       try {
-        const [newMacrosRes, legacyMacrosRes, downloadsRes] = await Promise.all([
+        const [publicMacrosRes, downloadsRes] = await Promise.all([
           fetch(`${MACROS_DB_URL}/macros.json`).catch(() => null),
-          fetch(`${PRIMARY_DB_URL}/macros.json`).catch(() => null),
           fetch(`${DOWNLOADS_DB_URL}/downloads.json`).catch(() => null)
         ]);
 
-        const newData = newMacrosRes && newMacrosRes.ok ? await newMacrosRes.json() : {};
-        const legacyData = legacyMacrosRes && legacyMacrosRes.ok ? await legacyMacrosRes.json() : {};
+        if (!publicMacrosRes?.ok) throw new Error("Could not load macros from public database");
+
+        const publicData = await publicMacrosRes.json();
         const downloadsData = downloadsRes && downloadsRes.ok ? await downloadsRes.json() : {};
 
-        if (!newMacrosRes?.ok && !legacyMacrosRes?.ok) throw new Error("Could not load macros from either database");
-
-        const mergedRaw = {
-          ...(legacyData && typeof legacyData === "object" ? legacyData : {}),
-          ...(newData && typeof newData === "object" ? newData : {})
-        };
-
-        allMacros = mapFirebaseEntries(mergedRaw, downloadsData || {});
+        allMacros = mapFirebaseEntries(publicData || {}, downloadsData || {});
         dbDot.classList.remove("warn");
         dbDot.classList.add("online");
         dbStatusText.textContent = "Online";
