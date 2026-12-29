@@ -215,6 +215,29 @@
     .dot.warn { background: var(--warn); box-shadow: 0 0 8px rgba(245, 158, 11, 0.6); }
 
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; padding-bottom: 96px; }
+    .packs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 14px; padding-bottom: 96px; }
+    .pack-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.18s ease, border-color 0.18s ease; }
+    .pack-card:hover { transform: translateY(-2px); border-color: #32323d; }
+    .pack-thumb { width: 100%; height: 118px; object-fit: cover; background: var(--bg); border-bottom: 1px solid var(--border); display: block; cursor: pointer; }
+    .pack-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; flex: 1; justify-content: space-between; }
+    .pack-title { font-size: 15px; font-weight: 800; cursor: pointer; margin-bottom: 4px; }
+    .pack-desc { font-size: 12px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .pack-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 18px; }
+    .pack-header-left { display: flex; gap: 14px; align-items: center; min-width: 0; flex: 1; }
+    .pack-header-thumb { width: 104px; height: 74px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); flex-shrink: 0; background: var(--bg); }
+    .rank-badge { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 800; padding: 4px 8px; border-radius: 6px; background: var(--bg); border: 1px solid var(--border); color: #ffffff; white-space: nowrap; }
+
+    .pack-search-row { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+    .macro-picker-list { display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; margin-top: 6px; }
+    .macro-picker-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 10px 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border);
+      color: var(--text); cursor: pointer; text-align: left; width: 100%;
+    }
+    .macro-picker-item:hover:not(:disabled) { border-color: #4b5563; background: var(--surface-hover); }
+    .macro-picker-item:disabled { opacity: 0.5; cursor: not-allowed; }
+    .macro-picker-item small { color: var(--muted); display: block; }
+
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.18s ease, border-color 0.18s ease; }
     .card:hover { transform: translateY(-2px); border-color: #32323d; }
     .card-thumb { width: 100%; height: 165px; object-fit: cover; background: var(--bg); border-bottom: 1px solid var(--border); display: block; }
@@ -225,9 +248,9 @@
     .format-tag { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 6px; background: var(--bg); border: 1px solid var(--border); color: var(--text); white-space: nowrap; }
     .meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--muted); }
     .meta span { background: var(--bg); padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); font-family: 'JetBrains Mono', monospace; }
-    .card-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .card-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border); flex-wrap: wrap; }
     .uploader { font-size: 12px; color: var(--muted); }
-    .card-actions { display: inline-flex; gap: 8px; align-items: center; }
+    .card-actions { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
     .state-box { grid-column: 1 / -1; text-align: center; padding: 64px 20px; background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius); }
     .state-box h3 { font-size: 20px; margin-bottom: 8px; }
@@ -361,7 +384,7 @@
       </p>
     </section>
 
-    <section class="controls">
+    <section class="controls" id="macrosControlsSection">
       <div class="search-box">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="11" cy="11" r="8"></circle>
@@ -373,6 +396,7 @@
         <div class="sort-group" id="sortBar" aria-label="Sort macros">
           <button class="chip active" data-sort="recent">Recent</button>
           <button class="chip" data-sort="popular">Popular</button>
+          <button class="chip" data-view="packs" onclick="switchView('packs')">Macro Packs</button>
         </div>
         <div class="filter-divider" aria-hidden="true"></div>
         <div class="filters" id="filterBar" aria-label="Format categories">
@@ -391,9 +415,20 @@
       </div>
     </section>
 
+    <section class="controls" id="packsBarSection" style="display:none;">
+      <div class="filters-wrap" style="width:100%;justify-content:space-between;">
+        <div class="sort-group">
+          <button class="chip" onclick="switchView('macros')">Recent</button>
+          <button class="chip" onclick="switchView('popular')">Popular</button>
+          <button class="chip active" onclick="switchView('packs')">Macro Packs</button>
+        </div>
+        <div class="card-actions" id="packsAdminActions"></div>
+      </div>
+    </section>
+
     <section class="mod-banner-wrap" id="modBannerWrap" aria-label="Mod download"></section>
 
-    <div class="status-bar">
+    <div class="status-bar" id="statusBarSection">
       <span id="countText">Loading macros...</span>
       <span class="db-status">
         <span class="dot" id="dbDot"></span>
@@ -407,6 +442,8 @@
         <p>Fetching the latest macro list.</p>
       </div>
     </section>
+
+    <section id="packsViewSection" style="display:none;"></section>
   </main>
 
   <footer>
@@ -421,6 +458,52 @@
     </svg>
     <span>Submit Macro</span>
   </button>
+
+  <div class="modal-backdrop" id="packModalBackdrop" onclick="closeBackdrop(event, 'packModalBackdrop')">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="packModalTitle">Create Macro Pack</h3>
+        <button class="close-btn" type="button" onclick="closeModalById('packModalBackdrop')" aria-label="Close">&times;</button>
+      </div>
+      <form class="form-grid" id="packForm">
+        <div class="field">
+          <label for="packNameInput">Name</label>
+          <input id="packNameInput" type="text" required maxlength="80" placeholder="e.g. Starter Demons" />
+        </div>
+        <div class="field">
+          <label for="packDescInput">Description</label>
+          <textarea id="packDescInput" maxlength="300" placeholder="Short description..."></textarea>
+        </div>
+        <div class="field">
+          <label for="packImageInput">Image URL</label>
+          <input id="packImageInput" type="url" required placeholder="https://files.catbox.moe/example.png" />
+        </div>
+        <button class="btn btn-primary" type="submit" id="savePackBtn">Save Pack</button>
+        <div class="feedback" id="packFeedback"></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="addMacroToPackBackdrop" onclick="closeBackdrop(event, 'addMacroToPackBackdrop')">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Add Macro to Pack (Max 75)</h3>
+        <button class="close-btn" type="button" onclick="closeModalById('addMacroToPackBackdrop')" aria-label="Close">&times;</button>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="packPositionInput">Position (1 - 75)</label>
+          <input id="packPositionInput" type="number" min="1" max="75" required />
+        </div>
+        <div class="field">
+          <label for="packMacroSearchInput">Search Macro (click one to add)</label>
+          <input id="packMacroSearchInput" type="text" placeholder="Search by name, ID, creator, format..." oninput="renderPackMacroPicker()" />
+        </div>
+        <div class="macro-picker-list" id="packMacroPickerList"></div>
+        <div class="feedback" id="addMacroToPackFeedback"></div>
+      </div>
+    </div>
+  </div>
 
   <div class="modal-backdrop" id="reportMacroBackdrop" onclick="closeBackdrop(event, 'reportMacroBackdrop')">
     <div class="modal">
@@ -821,6 +904,7 @@
     const MOD_ASSETS_DB_URL = PUBLIC_DB_URL;
     const DOWNLOADS_DB_URL = "https://ilmw-extras-default-rtdb.firebaseio.com";
     const WEBHOOK_PROXY_URL = "https://gdmacroweb.geometrygamer720z.workers.dev";
+    const MAX_PACK_ITEMS = 75;
 
     const firebaseConfig = {
       apiKey: FIREBASE_WEB_API_KEY,
@@ -898,10 +982,16 @@
     let activeModKey = null;
     let modImageMode = "link";
     let allMacros = [];
+    let macroPacks = [];
     let pendingMacros = [];
     let selectedPendingMacro = null;
     let reportingMacro = null;
     let editingMacro = null;
+    let editingPackId = null;
+    let activePackId = null;
+    let currentView = "macros";
+    let packSearchQuery = "";
+    let packActionBusy = false;
     let pendingDecisionType = null;
     let editModeEnabled = false;
     let currentSort = "recent";
@@ -924,9 +1014,21 @@
     const cbsToggleBtn = document.getElementById("cbsToggleBtn");
     const miniToast = document.getElementById("miniToast");
     const modBannerWrap = document.getElementById("modBannerWrap");
+    const macrosControlsSection = document.getElementById("macrosControlsSection");
+    const packsBarSection = document.getElementById("packsBarSection");
+    const statusBarSection = document.getElementById("statusBarSection");
+    const packsViewSection = document.getElementById("packsViewSection");
 
     function isAdmin() {
       return Boolean(currentUser && currentUser.uid === ADMIN_UID);
+    }
+
+    function requireAdmin() {
+      if (!isAdmin()) {
+        showMiniToast("Admin access required.", 3000);
+        return false;
+      }
+      return true;
     }
 
     async function getIdTokenOrThrow() {
@@ -936,7 +1038,7 @@
 
     async function dbUrl(baseUrl, path) {
       const cleanPath = path.replace(/^\/+/, "");
-      if (baseUrl === PRIMARY_DB_URL && isAdmin()) {
+      if (isAdmin()) {
         try {
           const token = await getIdTokenOrThrow();
           return `${baseUrl}/${cleanPath}?auth=${encodeURIComponent(token)}`;
@@ -977,9 +1079,15 @@
     function syncAdminUI() {
       const admin = isAdmin();
       adminMenuBtn.classList.toggle("visible", admin);
-      if (!admin) editModeEnabled = false;
+      if (!admin) {
+        editModeEnabled = false;
+        editingPackId = null;
+        closeModalById("packModalBackdrop");
+        closeModalById("addMacroToPackBackdrop");
+      }
       if (toggleEditModeBtn) toggleEditModeBtn.textContent = editModeEnabled ? "Exit Edit Mode" : "Edit Mode";
       renderModBanner();
+      renderCurrentView();
     }
 
     async function loadPublicModConfig() {
@@ -1016,6 +1124,7 @@
     }
 
     function getActiveModKeys() {
+      if (currentView !== "macros") return [];
       const keys = [];
       const fmtKey = currentFilter !== "all" ? normalizeFormat(currentFilter) : "";
       if (fmtKey && MOD_LABELS[fmtKey]) keys.push(fmtKey);
@@ -1112,6 +1221,7 @@
     }
 
     function openModLinkModal(key) {
+      if (!requireAdmin()) return;
       activeModKey = key;
       const label = MOD_LABELS[key];
       document.getElementById("modLinkTitle").textContent = `${label} Edit Link`;
@@ -1122,7 +1232,7 @@
 
     document.getElementById("modLinkForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!isAdmin() || !activeModKey) return;
+      if (!requireAdmin() || !activeModKey) return;
       const key = activeModKey;
       const input = document.getElementById("modLinkInput");
       const feedback = document.getElementById("modLinkFeedback");
@@ -1169,6 +1279,7 @@
     }
 
     function openModImageModal(key) {
+      if (!requireAdmin()) return;
       activeModKey = key;
       const label = MOD_LABELS[key];
       const current = modImages?.[key] || "";
@@ -1191,7 +1302,7 @@
 
     document.getElementById("modImageForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!isAdmin() || !activeModKey) return;
+      if (!requireAdmin() || !activeModKey) return;
       const key = activeModKey;
       const feedback = document.getElementById("modImageFeedback");
       const btn = document.getElementById("saveModImageBtn");
@@ -1251,16 +1362,14 @@
       editModeEnabled = false;
       closeModalById("adminOptionsBackdrop");
       syncAdminUI();
-      renderMacros();
       showMiniToast("Admin session locked.", 3000);
     }
 
     function toggleEditMode() {
-      if (!isAdmin()) return;
+      if (!requireAdmin()) return;
       editModeEnabled = !editModeEnabled;
       syncAdminUI();
       closeModalById("adminOptionsBackdrop");
-      renderMacros();
       showMiniToast(editModeEnabled ? "Edit Mode enabled." : "Exited Edit Mode.", 3000);
     }
 
@@ -1371,6 +1480,24 @@
       }));
     }
 
+    function mapPacksEntries(data) {
+      if (!data || typeof data !== "object") return [];
+      return Object.entries(data).map(([id, v]) => {
+        const rawItems = v?.items;
+        const normalizedItems = Array.isArray(rawItems)
+          ? rawItems
+          : (rawItems && typeof rawItems === "object" ? Object.values(rawItems) : []);
+        return {
+          id,
+          name: v?.name || "Untitled Pack",
+          description: v?.description || "",
+          imageUrl: normalizeHttpUrl(v?.imageUrl) || DEFAULT_THUMB,
+          items: normalizedItems.slice(0, MAX_PACK_ITEMS),
+          createdAt: Number(v?.createdAt) || 0
+        };
+      }).sort((a, b) => b.createdAt - a.createdAt);
+    }
+
     function handleDiscordButton() {
       if (isAdmin()) {
         openDiscordLinkModal();
@@ -1385,6 +1512,7 @@
     }
 
     function openDiscordLinkModal() {
+      if (!requireAdmin()) return;
       document.getElementById("discordInviteInput").value = discordServerUrl || "";
       document.getElementById("discordLinkFeedback").textContent = "";
       document.getElementById("discordLinkBackdrop").classList.add("open");
@@ -1392,7 +1520,7 @@
 
     document.getElementById("discordLinkForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!isAdmin()) return;
+      if (!requireAdmin()) return;
       const input = document.getElementById("discordInviteInput");
       const feedback = document.getElementById("discordLinkFeedback");
       const btn = document.getElementById("saveDiscordBtn");
@@ -1611,21 +1739,24 @@
 
     async function loadMacros() {
       try {
-        const [publicMacrosRes, downloadsRes] = await Promise.all([
+        const [publicMacrosRes, packsRes, downloadsRes] = await Promise.all([
           fetch(`${MACROS_DB_URL}/macros.json`).catch(() => null),
+          fetch(`${MACROS_DB_URL}/macro_packs.json`).catch(() => null),
           fetch(`${DOWNLOADS_DB_URL}/downloads.json`).catch(() => null)
         ]);
 
         if (!publicMacrosRes?.ok) throw new Error("Could not load macros from public database");
 
         const publicData = await publicMacrosRes.json();
+        const packsData = packsRes && packsRes.ok ? await packsRes.json() : {};
         const downloadsData = downloadsRes && downloadsRes.ok ? await downloadsRes.json() : {};
 
         allMacros = mapFirebaseEntries(publicData || {}, downloadsData || {});
+        macroPacks = mapPacksEntries(packsData || {});
         dbDot.classList.remove("warn");
         dbDot.classList.add("online");
         dbStatusText.textContent = "Online";
-        renderMacros();
+        renderCurrentView();
       } catch (err) {
         console.error(err);
         dbDot.classList.remove("online");
@@ -1634,6 +1765,447 @@
         countText.textContent = "0 macros";
         macroGrid.innerHTML = `<div class="state-box"><h3>Could not load macros</h3><p>Please retry in a moment.</p></div>`;
       }
+    }
+
+    function switchView(view) {
+      if (view === "recent" || view === "popular") {
+        currentSort = view;
+        document.querySelectorAll("#sortBar .chip[data-sort]").forEach((c) => c.classList.toggle("active", c.dataset.sort === currentSort));
+        currentView = "macros";
+      } else {
+        currentView = view;
+      }
+      if (currentView !== "packDetail") activePackId = null;
+      renderModBanner();
+      renderCurrentView();
+    }
+
+    function openPackDetail(packId) {
+      activePackId = packId;
+      currentView = "packDetail";
+      renderModBanner();
+      renderCurrentView();
+    }
+
+    function onPackSearchInput(val) {
+      packSearchQuery = val;
+      renderCurrentView();
+    }
+
+    function askPackConfirm(title, text, onConfirm) {
+      if (!requireAdmin()) return;
+      document.getElementById("confirmTitle").textContent = title;
+      document.getElementById("confirmText").textContent = text;
+      const btn = document.getElementById("confirmActionBtn");
+      btn.onclick = async () => {
+        if (!requireAdmin() || packActionBusy) return;
+        packActionBusy = true;
+        btn.disabled = true;
+        btn.textContent = "Processing...";
+        try {
+          await onConfirm();
+          closeModalById("confirmReviewBackdrop");
+        } catch (err) {
+          console.error(err);
+          showMiniToast(err?.message || "Action failed.");
+        } finally {
+          packActionBusy = false;
+          btn.disabled = false;
+          btn.textContent = "Confirm";
+        }
+      };
+      document.getElementById("confirmReviewBackdrop").classList.add("open");
+    }
+
+    function renderCurrentView() {
+      const isMacroView = currentView === "macros";
+      macrosControlsSection.style.display = isMacroView ? "flex" : "none";
+      packsBarSection.style.display = isMacroView ? "none" : "flex";
+      statusBarSection.style.display = isMacroView ? "flex" : "none";
+      macroGrid.style.display = isMacroView ? "grid" : "none";
+      packsViewSection.style.display = isMacroView ? "none" : "block";
+
+      if (isMacroView) {
+        renderMacros();
+        return;
+      }
+
+      const packsAdminActions = document.getElementById("packsAdminActions");
+      packsAdminActions.innerHTML = "";
+      const admin = isAdmin();
+
+      if (currentView === "packs") {
+        if (admin) {
+          packsAdminActions.innerHTML = `<button class="btn btn-report" type="button" onclick="openCreatePackModal()">+ Add Macro Pack</button>`;
+        }
+
+        const q = packSearchQuery.trim().toLowerCase();
+        const filteredPacks = macroPacks.filter((p) =>
+          p.name.toLowerCase().includes(q) || (p.description || "").toLowerCase().includes(q)
+        );
+
+        const searchHtml = `
+          <div class="pack-search-row">
+            <div class="search-box" style="min-width:240px;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="m21 21-4.3-4.3"></path>
+              </svg>
+              <input type="text" id="packSearchInput" value="${escapeHtml(packSearchQuery)}" placeholder="Search macro packs by name or description..." oninput="onPackSearchInput(this.value)" />
+            </div>
+            <span class="uploader">${filteredPacks.length} ${filteredPacks.length === 1 ? "pack" : "packs"}</span>
+          </div>
+        `;
+
+        if (!filteredPacks.length) {
+          packsViewSection.innerHTML = `${searchHtml}<div class="state-box"><h3>No macro packs found</h3><p>Try another search or create a pack in admin mode.</p></div>`;
+          return;
+        }
+
+        packsViewSection.innerHTML = `
+          ${searchHtml}
+          <div class="packs-grid">
+            ${filteredPacks.map((p) => `
+              <article class="pack-card">
+                <img class="pack-thumb" src="${escapeHtml(p.imageUrl)}" alt="${escapeHtml(p.name)}" loading="lazy" referrerpolicy="no-referrer" onclick="openPackDetail('${escapeHtml(p.id)}')" onerror="this.onerror=null;this.src='${DEFAULT_THUMB}'" />
+                <div class="pack-body">
+                  <div>
+                    <div class="pack-title" onclick="openPackDetail('${escapeHtml(p.id)}')">${escapeHtml(p.name)}</div>
+                    <div class="pack-desc">${escapeHtml(p.description || "No description")}</div>
+                  </div>
+                  <div class="card-footer">
+                    <span class="uploader">${p.items.length} / ${MAX_PACK_ITEMS}</span>
+                    <div class="card-actions">
+                      ${admin ? `<button class="btn" type="button" onclick="openEditPackModal('${escapeHtml(p.id)}')" style="padding:6px 10px;font-size:12px;">Edit</button>` : ""}
+                      ${admin ? `<button class="btn" type="button" style="border-color:var(--error);color:var(--error);padding:6px 10px;font-size:12px;" onclick="confirmDeletePack('${escapeHtml(p.id)}')">Delete</button>` : ""}
+                      <button class="btn btn-primary" type="button" onclick="openPackDetail('${escapeHtml(p.id)}')" style="padding:6px 12px;font-size:12px;">Open</button>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            `).join("")}
+          </div>
+        `;
+        return;
+      }
+
+      const pack = macroPacks.find((p) => p.id === activePackId);
+      if (!pack) {
+        switchView("packs");
+        return;
+      }
+
+      if (admin) {
+        packsAdminActions.innerHTML = `
+          <button class="btn" type="button" onclick="openEditPackModal('${escapeHtml(pack.id)}')">Edit Pack</button>
+          <button class="btn" type="button" style="border-color:var(--error);color:var(--error);" onclick="confirmDeletePack('${escapeHtml(pack.id)}')">Delete Pack</button>
+          <button class="btn btn-report" type="button" onclick="openAddMacroToPackModal()" ${pack.items.length >= MAX_PACK_ITEMS ? "disabled" : ""}>+ Add Macro</button>
+        `;
+      }
+
+      const cardsHtml = pack.items.map((item, idx) => {
+        const m = findPublishedMacro(item?.macroId);
+        if (!m) {
+          return `
+            <article class="card">
+              <div class="card-body">
+                <div class="card-top">
+                  <div>
+                    <h3>Missing macro</h3>
+                    <div class="creator">ID: ${escapeHtml(item?.macroId || "unknown")}</div>
+                  </div>
+                  <span class="rank-badge">#${idx + 1}</span>
+                </div>
+                ${admin ? `<div class="card-footer"><button class="btn" type="button" style="border-color:var(--error);color:var(--error);" onclick="confirmRemovePackItem(${idx})">Remove</button></div>` : ""}
+              </div>
+            </article>
+          `;
+        }
+        const canMoveUp = admin && idx > 0;
+        const canMoveDown = admin && idx < pack.items.length - 1;
+        return `
+          <article class="card">
+            <img class="card-thumb" src="${escapeHtml(m.imageUrl)}" alt="${escapeHtml(m.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='${DEFAULT_THUMB}'" />
+            <div class="card-body">
+              <div>
+                <div class="card-top">
+                  <div>
+                    <h3>${escapeHtml(m.name)}</h3>
+                    <div class="creator">Level by ${escapeHtml(m.creator)} • Macro by ${escapeHtml(m.macroCreator)}</div>
+                  </div>
+                  <span class="rank-badge">#${idx + 1}</span>
+                </div>
+                <div class="meta" style="margin-top: 14px;">
+                  <span>ID: ${escapeHtml(m.levelId)}</span>
+                  <span>${escapeHtml(m.status)}</span>
+                  <span>GD ${escapeHtml(m.version)}</span>
+                  <span>Downloads: ${Number(m.downloads || 0)}</span>
+                </div>
+              </div>
+              <div class="card-footer">
+                <span class="uploader">Uploaded by ${escapeHtml(m.uploader)}</span>
+                <div class="card-actions">
+                  ${canMoveUp ? `<button class="btn" type="button" onclick="confirmMovePackItem(${idx}, -1)" style="padding:7px 11px;font-size:13px;" aria-label="Move up">↑</button>` : ""}
+                  ${canMoveDown ? `<button class="btn" type="button" onclick="confirmMovePackItem(${idx}, 1)" style="padding:7px 11px;font-size:13px;" aria-label="Move down">↓</button>` : ""}
+                  ${admin ? `<button class="btn" type="button" style="border-color:var(--error);color:var(--error);padding:7px 11px;font-size:13px;" onclick="confirmRemovePackItem(${idx})">Remove</button>` : ""}
+                  ${m.url ? `<button class="btn btn-primary" type="button" onclick="triggerMacroDownload('${escapeHtml(m.id)}')" style="padding:7px 14px;font-size:13px;">Download</button>` : ""}
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      packsViewSection.innerHTML = `
+        <div class="pack-header">
+          <div class="pack-header-left">
+            <img class="pack-header-thumb" src="${escapeHtml(pack.imageUrl)}" alt="${escapeHtml(pack.name)}" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='${DEFAULT_THUMB}'" />
+            <div>
+              <h3>${escapeHtml(pack.name)}</h3>
+              <p class="creator">${escapeHtml(pack.description || "No description")} • ${pack.items.length} / ${MAX_PACK_ITEMS}</p>
+            </div>
+          </div>
+          <button class="btn" type="button" onclick="switchView('packs')">← Back to Macro Packs</button>
+        </div>
+        <div class="grid">${cardsHtml || `<div class="state-box"><h3>Empty Macro Pack</h3><p>No macros added to this pack yet.</p></div>`}</div>
+      `;
+    }
+
+    function openCreatePackModal() {
+      if (!requireAdmin()) return;
+      editingPackId = null;
+      document.getElementById("packModalTitle").textContent = "Create Macro Pack";
+      document.getElementById("packNameInput").value = "";
+      document.getElementById("packDescInput").value = "";
+      document.getElementById("packImageInput").value = "";
+      document.getElementById("packFeedback").textContent = "";
+      document.getElementById("packModalBackdrop").classList.add("open");
+    }
+
+    function openEditPackModal(packId) {
+      if (!requireAdmin()) return;
+      const pack = macroPacks.find((p) => p.id === packId);
+      if (!pack) return;
+      editingPackId = pack.id;
+      document.getElementById("packModalTitle").textContent = "Edit Macro Pack";
+      document.getElementById("packNameInput").value = pack.name;
+      document.getElementById("packDescInput").value = pack.description;
+      document.getElementById("packImageInput").value = pack.imageUrl;
+      document.getElementById("packFeedback").textContent = "";
+      document.getElementById("packModalBackdrop").classList.add("open");
+    }
+
+    document.getElementById("packForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!requireAdmin()) return;
+      const fb = document.getElementById("packFeedback");
+      const name = document.getElementById("packNameInput").value.trim();
+      const description = document.getElementById("packDescInput").value.trim();
+      const imageUrl = normalizeHttpUrl(document.getElementById("packImageInput").value);
+
+      if (!name || !imageUrl) {
+        fb.className = "feedback err";
+        fb.textContent = "Name and valid image URL are required.";
+        return;
+      }
+
+      const saveAction = async () => {
+        if (!requireAdmin()) return;
+        if (editingPackId) {
+          const existing = macroPacks.find((p) => p.id === editingPackId);
+          const payload = {
+            name,
+            description,
+            imageUrl,
+            items: existing?.items || [],
+            createdAt: existing?.createdAt || Date.now()
+          };
+          const endpoint = await dbUrl(MACROS_DB_URL, `macro_packs/${encodeURIComponent(editingPackId)}.json`);
+          const res = await fetch(endpoint, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        } else {
+          const endpoint = await dbUrl(MACROS_DB_URL, "macro_packs.json");
+          const res = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name, description, imageUrl, items: [], createdAt: Date.now() })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        }
+        closeModalById("packModalBackdrop");
+        await loadMacros();
+      };
+
+      if (editingPackId) {
+        askPackConfirm("Save Pack Changes", `Save changes to "${name}"?`, saveAction);
+      } else {
+        const btn = document.getElementById("savePackBtn");
+        btn.disabled = true;
+        btn.textContent = "Saving...";
+        try {
+          await saveAction();
+        } catch (err) {
+          console.error(err);
+          fb.className = "feedback err";
+          fb.textContent = err?.message || "Could not create Macro Pack.";
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Save Pack";
+        }
+      }
+    });
+
+    function confirmDeletePack(packId) {
+      if (!requireAdmin()) return;
+      const pack = macroPacks.find((p) => p.id === packId);
+      if (!pack) return;
+      askPackConfirm("Delete Macro Pack", `Delete "${pack.name}" permanently?`, async () => {
+        if (!requireAdmin()) return;
+        const endpoint = await dbUrl(MACROS_DB_URL, `macro_packs/${encodeURIComponent(pack.id)}.json`);
+        const res = await fetch(endpoint, { method: "DELETE" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (activePackId === pack.id) {
+          activePackId = null;
+          currentView = "packs";
+        }
+        await loadMacros();
+      });
+    }
+
+    function openAddMacroToPackModal() {
+      if (!requireAdmin() || !activePackId) return;
+      const pack = macroPacks.find((p) => p.id === activePackId);
+      if (!pack) return;
+      const fb = document.getElementById("addMacroToPackFeedback");
+      fb.className = "feedback";
+      fb.textContent = pack.items.length >= MAX_PACK_ITEMS ? "Limit reached (75/75 macros)." : "";
+      document.getElementById("packPositionInput").value = Math.min(pack.items.length + 1, MAX_PACK_ITEMS);
+      document.getElementById("packMacroSearchInput").value = "";
+      renderPackMacroPicker();
+      document.getElementById("addMacroToPackBackdrop").classList.add("open");
+    }
+
+    function renderPackMacroPicker() {
+      const pack = macroPacks.find((p) => p.id === activePackId);
+      const listEl = document.getElementById("packMacroPickerList");
+      if (!pack || !listEl) return;
+      const admin = isAdmin();
+      const q = (document.getElementById("packMacroSearchInput")?.value || "").trim().toLowerCase();
+      const existingIds = new Set(pack.items.map((it) => it?.macroId));
+      const full = pack.items.length >= MAX_PACK_ITEMS;
+
+      const matches = allMacros.filter((m) =>
+        m.name.toLowerCase().includes(q) ||
+        String(m.levelId).toLowerCase().includes(q) ||
+        m.creator.toLowerCase().includes(q) ||
+        m.bot.toLowerCase().includes(q)
+      );
+
+      if (!matches.length) {
+        listEl.innerHTML = `<p class="uploader">No matching macros.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = matches.map((m) => {
+        const isDup = existingIds.has(m.id);
+        const disabled = !admin || full || isDup;
+        const label = !admin ? "Admin only" : (full ? "Full" : (isDup ? "Already in pack" : "Click to add"));
+        return `
+          <button type="button" class="macro-picker-item" ${disabled ? "disabled" : ""} onclick="addMacroToPackAtPosition('${escapeHtml(m.id)}')">
+            <div>
+              <strong>${escapeHtml(m.name)}</strong>
+              <small>ID: ${escapeHtml(m.levelId)} • ${escapeHtml(m.bot)} • by ${escapeHtml(m.creator)}</small>
+            </div>
+            <span>${label}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    async function addMacroToPackAtPosition(macroId) {
+      if (!requireAdmin() || !activePackId || packActionBusy) return;
+      const pack = macroPacks.find((p) => p.id === activePackId);
+      const fb = document.getElementById("addMacroToPackFeedback");
+      if (!pack) return;
+      if (pack.items.length >= MAX_PACK_ITEMS) {
+        fb.className = "feedback err";
+        fb.textContent = "Maximum 75 macros per pack.";
+        return;
+      }
+      if (pack.items.some((it) => it?.macroId === macroId)) {
+        fb.className = "feedback err";
+        fb.textContent = "This macro is already in the pack.";
+        return;
+      }
+
+      const pos = Math.max(1, Math.min(MAX_PACK_ITEMS, Number(document.getElementById("packPositionInput").value) || 1));
+      const nextItems = [...pack.items];
+      nextItems.splice(Math.min(pos - 1, nextItems.length), 0, { macroId });
+
+      packActionBusy = true;
+      try {
+        const endpoint = await dbUrl(MACROS_DB_URL, `macro_packs/${encodeURIComponent(pack.id)}/items.json`);
+        const res = await fetch(endpoint, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(nextItems.slice(0, MAX_PACK_ITEMS))
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        closeModalById("addMacroToPackBackdrop");
+        await loadMacros();
+        showMiniToast("Macro added to pack.", 2500);
+      } catch (err) {
+        console.error(err);
+        fb.className = "feedback err";
+        fb.textContent = err?.message || "Failed to add macro.";
+      } finally {
+        packActionBusy = false;
+      }
+    }
+
+    function confirmRemovePackItem(index) {
+      if (!requireAdmin() || !activePackId) return;
+      const pack = macroPacks.find((p) => p.id === activePackId);
+      if (!pack || !pack.items[index]) return;
+      const macro = findPublishedMacro(pack.items[index].macroId);
+      askPackConfirm("Remove Macro", `Remove "${macro?.name || "this macro"}" from "${pack.name}"?`, async () => {
+        if (!requireAdmin()) return;
+        const nextItems = pack.items.filter((_, i) => i !== index);
+        const endpoint = await dbUrl(MACROS_DB_URL, `macro_packs/${encodeURIComponent(pack.id)}/items.json`);
+        const res = await fetch(endpoint, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(nextItems)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        await loadMacros();
+      });
+    }
+
+    function confirmMovePackItem(index, delta) {
+      if (!requireAdmin() || !activePackId) return;
+      const pack = macroPacks.find((p) => p.id === activePackId);
+      if (!pack) return;
+      const target = index + delta;
+      if (target < 0 || target >= pack.items.length) return;
+      const direction = delta < 0 ? "up" : "down";
+      askPackConfirm("Move Macro", `Move #${index + 1} ${direction} to #${target + 1}?`, async () => {
+        if (!requireAdmin()) return;
+        const nextItems = [...pack.items];
+        [nextItems[index], nextItems[target]] = [nextItems[target], nextItems[index]];
+        const endpoint = await dbUrl(MACROS_DB_URL, `macro_packs/${encodeURIComponent(pack.id)}/items.json`);
+        const res = await fetch(endpoint, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(nextItems)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        await loadMacros();
+      });
     }
 
     function toggleCbfFilter() {
@@ -1689,7 +2261,7 @@
 
       macroGrid.innerHTML = filtered.map((m) => `
         <article class="card">
-          <img class="card-thumb" src="${escapeHtml(m.imageUrl)}" alt="${escapeHtml(m.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.src='${DEFAULT_THUMB}'" />
+          <img class="card-thumb" src="${escapeHtml(m.imageUrl)}" alt="${escapeHtml(m.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='${DEFAULT_THUMB}'" />
           <div class="card-body">
             <div>
               <div class="card-top">
@@ -1749,7 +2321,7 @@
 
     document.getElementById("editMacroForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!isAdmin() || !editingMacro) return;
+      if (!requireAdmin() || !editingMacro) return;
       const feedback = document.getElementById("editFeedback");
       const btn = document.getElementById("saveEditMacroBtn");
       const downloadsVal = Math.max(0, Number(document.getElementById("editDownloads").value) || 0);
@@ -1787,7 +2359,7 @@
         }).catch(() => {});
 
         Object.assign(editingMacro, updatedPayload, { downloads: downloadsVal });
-        renderMacros();
+        renderCurrentView();
         feedback.className = "feedback ok";
         feedback.textContent = "Macro updated.";
         setTimeout(() => { closeModalById("editMacroBackdrop"); editingMacro = null; }, 600);
@@ -1821,11 +2393,11 @@
         });
         if (putRes.ok) {
           macro.downloads = nextCount;
-          renderMacros();
+          renderCurrentView();
         }
       } catch (_) {
         macro.downloads = nextCount;
-        renderMacros();
+        renderCurrentView();
       }
     }
 
@@ -1892,13 +2464,13 @@
     });
 
     function openAdminOptionsModal() {
-      if (!isAdmin()) return;
+      if (!requireAdmin()) return;
       syncAdminUI();
       document.getElementById("adminOptionsBackdrop").classList.add("open");
     }
 
     async function openPendingListModal() {
-      if (!isAdmin()) return;
+      if (!requireAdmin()) return;
       closeModalById("adminOptionsBackdrop");
       const container = document.getElementById("pendingListContainer");
       container.innerHTML = `<p class="uploader">Loading pending macros...</p>`;
@@ -1936,7 +2508,7 @@
       document.getElementById("detailTitle").textContent = macro.name;
       const img = document.getElementById("detailImage");
       img.src = macro.imageUrl;
-      img.onerror = () => { img.src = DEFAULT_THUMB; };
+      img.onerror = () => { img.onerror = null; img.src = DEFAULT_THUMB; };
       document.getElementById("detailRows").innerHTML = `
         <div><strong>ID:</strong> ${escapeHtml(macro.levelId)}</div>
         <div><strong>Level Creator:</strong> ${escapeHtml(macro.creator)}</div>
@@ -1962,7 +2534,7 @@
     }
 
     async function executeReviewDecision() {
-      if (!isAdmin() || !selectedPendingMacro || !pendingDecisionType) return;
+      if (!requireAdmin() || !selectedPendingMacro || !pendingDecisionType) return;
       const macro = selectedPendingMacro;
       const type = pendingDecisionType;
       const confirmBtn = document.getElementById("confirmActionBtn");
@@ -2046,26 +2618,37 @@
       openEditMacroModal,
       openPendingDetail,
       askReviewConfirm,
-      setModImageMode
+      setModImageMode,
+      switchView,
+      openPackDetail,
+      onPackSearchInput,
+      openCreatePackModal,
+      openEditPackModal,
+      confirmDeletePack,
+      openAddMacroToPackModal,
+      renderPackMacroPicker,
+      addMacroToPackAtPosition,
+      confirmRemovePackItem,
+      confirmMovePackItem
     });
 
     document.getElementById("sortBar").addEventListener("click", (e) => {
-      const chip = e.target.closest(".chip");
+      const chip = e.target.closest(".chip[data-sort]");
       if (!chip) return;
-      document.querySelectorAll("#sortBar .chip").forEach((c) => c.classList.remove("active"));
-      chip.classList.add("active");
+      document.querySelectorAll("#sortBar .chip[data-sort]").forEach((c) => c.classList.toggle("active", c === chip));
       currentSort = chip.dataset.sort;
-      renderMacros();
+      currentView = "macros";
+      renderCurrentView();
     });
 
     document.getElementById("filterBar").addEventListener("click", (e) => {
-      const chip = e.target.closest(".chip");
+      const chip = e.target.closest(".chip[data-filter]");
       if (!chip) return;
-      document.querySelectorAll("#filterBar .chip").forEach((c) => c.classList.remove("active"));
-      chip.classList.add("active");
+      document.querySelectorAll("#filterBar .chip[data-filter]").forEach((c) => c.classList.toggle("active", c === chip));
       currentFilter = chip.dataset.filter;
+      currentView = "macros";
       renderModBanner();
-      renderMacros();
+      renderCurrentView();
     });
 
     searchInput.addEventListener("input", renderMacros);
@@ -2074,7 +2657,6 @@
       currentUser = user && user.uid === ADMIN_UID ? user : null;
       await loadAdminSettings();
       syncAdminUI();
-      renderMacros();
     });
 
     syncAdminUI();
