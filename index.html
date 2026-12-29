@@ -419,6 +419,7 @@
     <section class="controls" id="packsBarSection" style="display:none;">
       <div class="filters-wrap" style="width:100%;justify-content:space-between;">
         <div class="sort-group">
+          <button class="btn" type="button" onclick="switchView('macros')" style="padding:8px 13px;font-size:13px;">← Back to Macros</button>
           <button class="chip active" onclick="switchView('packs')">Macro Packs</button>
         </div>
         <div class="card-actions" id="packsAdminActions"></div>
@@ -1829,11 +1830,12 @@
                 </div>
                 <div class="card-footer">
                   <span class="uploader">${p.items.length} / ${MAX_PACK_ITEMS}</span>
-                  <div class="card-actions">
-                    ${admin ? `<button class="btn" type="button" onclick="openEditPackModal('${escapeHtml(p.id)}')" style="padding:6px 10px;font-size:12px;">Edit</button>` : ""}
-                    ${admin ? `<button class="btn" type="button" style="border-color:var(--error);color:var(--error);padding:6px 10px;font-size:12px;" onclick="confirmDeletePack('${escapeHtml(p.id)}')">Delete</button>` : ""}
-                    <button class="btn btn-primary" type="button" onclick="openPackDetail('${escapeHtml(p.id)}')" style="padding:6px 12px;font-size:12px;">Open</button>
-                  </div>
+                  ${admin ? `
+                    <div class="card-actions">
+                      <button class="btn" type="button" onclick="openEditPackModal('${escapeHtml(p.id)}')" style="padding:6px 10px;font-size:12px;">Edit</button>
+                      <button class="btn" type="button" style="border-color:var(--error);color:var(--error);padding:6px 10px;font-size:12px;" onclick="confirmDeletePack('${escapeHtml(p.id)}')">Delete</button>
+                    </div>
+                  ` : ""}
                 </div>
               </div>
             </article>
