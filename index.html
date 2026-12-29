@@ -258,6 +258,7 @@
 
     .fab-add { position: fixed; right: 24px; bottom: 24px; z-index: 80; display: inline-flex; align-items: center; gap: 10px; padding: 14px 20px; border-radius: 999px; background: #ffffff; color: #000000; border: 1px solid #ffffff; font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75); transition: transform 0.18s ease, background 0.18s ease; }
     .fab-add:hover { transform: translateY(-2px) scale(1.02); background: #e5e7eb; }
+    .fab-add.hidden { display: none; }
 
     .mini-toast { position: fixed; left: 20px; bottom: 24px; z-index: 140; max-width: 380px; padding: 11px 15px; border-radius: 11px; background: rgba(18, 15, 8, 0.96); border: 1px solid rgba(245, 158, 11, 0.6); color: #fde68a; font-size: 13px; font-weight: 600; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.8); display: none; pointer-events: none; }
     .mini-toast.visible { display: block; }
@@ -396,7 +397,7 @@
         <div class="sort-group" id="sortBar" aria-label="Sort macros">
           <button class="chip active" data-sort="recent">Recent</button>
           <button class="chip" data-sort="popular">Popular</button>
-          <button class="chip" data-view="packs" onclick="switchView('packs')">Macro Packs</button>
+          <button class="chip" id="packsChipBtn" data-view="packs" onclick="switchView('packs')">Macro Packs</button>
         </div>
         <div class="filter-divider" aria-hidden="true"></div>
         <div class="filters" id="filterBar" aria-label="Format categories">
@@ -418,8 +419,6 @@
     <section class="controls" id="packsBarSection" style="display:none;">
       <div class="filters-wrap" style="width:100%;justify-content:space-between;">
         <div class="sort-group">
-          <button class="chip" onclick="switchView('macros')">Recent</button>
-          <button class="chip" onclick="switchView('popular')">Popular</button>
           <button class="chip active" onclick="switchView('packs')">Macro Packs</button>
         </div>
         <div class="card-actions" id="packsAdminActions"></div>
@@ -452,7 +451,7 @@
 
   <div class="mini-toast" id="miniToast" role="status" aria-live="polite"></div>
 
-  <button class="fab-add" type="button" onclick="handleSubmitButtonClick()" aria-label="Submit Macro">
+  <button class="fab-add" id="fabSubmitBtn" type="button" onclick="handleSubmitButtonClick()" aria-label="Submit Macro">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
       <path d="M12 5v14M5 12h14"/>
     </svg>
@@ -1018,6 +1017,8 @@
     const packsBarSection = document.getElementById("packsBarSection");
     const statusBarSection = document.getElementById("statusBarSection");
     const packsViewSection = document.getElementById("packsViewSection");
+    const fabSubmitBtn = document.getElementById("fabSubmitBtn");
+    const packsChipBtn = document.getElementById("packsChipBtn");
 
     function isAdmin() {
       return Boolean(currentUser && currentUser.uid === ADMIN_UID);
@@ -1226,7 +1227,9 @@
       const label = MOD_LABELS[key];
       document.getElementById("modLinkTitle").textContent = `${label} Edit Link`;
       document.getElementById("modLinkInput").value = modLinks?.[key] || "";
-      document.getElementById("modLinkFeedback").textContent = "";
+      const fb = document.getElementById("modLinkFeedback");
+      fb.className = "feedback";
+      fb.textContent = "";
       document.getElementById("modLinkBackdrop").classList.add("open");
     }
 
@@ -1286,7 +1289,9 @@
       document.getElementById("modImageTitle").textContent = `${label} Edit Image`;
       document.getElementById("modImageLinkInput").value = current.startsWith("data:image/") ? "" : current;
       document.getElementById("modImageFileInput").value = "";
-      document.getElementById("modImageFeedback").textContent = "";
+      const fb = document.getElementById("modImageFeedback");
+      fb.className = "feedback";
+      fb.textContent = "";
       setModImageMode(current.startsWith("data:image/") ? "file" : "link");
       document.getElementById("modImageBackdrop").classList.add("open");
     }
@@ -1514,7 +1519,9 @@
     function openDiscordLinkModal() {
       if (!requireAdmin()) return;
       document.getElementById("discordInviteInput").value = discordServerUrl || "";
-      document.getElementById("discordLinkFeedback").textContent = "";
+      const fb = document.getElementById("discordLinkFeedback");
+      fb.className = "feedback";
+      fb.textContent = "";
       document.getElementById("discordLinkBackdrop").classList.add("open");
     }
 
@@ -1566,7 +1573,9 @@
           openAdminOptionsModal();
         } else {
           document.getElementById("adminPasswordInput").value = "";
-          document.getElementById("adminAuthFeedback").textContent = "";
+          const fb = document.getElementById("adminAuthFeedback");
+          fb.className = "feedback";
+          fb.textContent = "";
           document.getElementById("adminAuthBackdrop").classList.add("open");
         }
         return;
@@ -1776,6 +1785,7 @@
         currentView = view;
       }
       if (currentView !== "packDetail") activePackId = null;
+      packsChipBtn.classList.toggle("active", currentView === "packs" || currentView === "packDetail");
       renderModBanner();
       renderCurrentView();
     }
@@ -1783,13 +1793,58 @@
     function openPackDetail(packId) {
       activePackId = packId;
       currentView = "packDetail";
+      packsChipBtn.classList.add("active");
       renderModBanner();
       renderCurrentView();
     }
 
+    function renderPacksGridOnly() {
+      const mount = document.getElementById("packsGridMount");
+      const countEl = document.getElementById("packSearchCount");
+      if (!mount) return;
+      const admin = isAdmin();
+      const q = packSearchQuery.trim().toLowerCase();
+      const filteredPacks = macroPacks.filter((p) =>
+        p.name.toLowerCase().includes(q) || (p.description || "").toLowerCase().includes(q)
+      );
+
+      if (countEl) {
+        countEl.textContent = `${filteredPacks.length} ${filteredPacks.length === 1 ? "pack" : "packs"}`;
+      }
+
+      if (!filteredPacks.length) {
+        mount.innerHTML = `<div class="state-box"><h3>No macro packs found</h3><p>Try another search or create a pack in admin mode.</p></div>`;
+        return;
+      }
+
+      mount.innerHTML = `
+        <div class="packs-grid">
+          ${filteredPacks.map((p) => `
+            <article class="pack-card">
+              <img class="pack-thumb" src="${escapeHtml(p.imageUrl)}" alt="${escapeHtml(p.name)}" loading="lazy" referrerpolicy="no-referrer" onclick="openPackDetail('${escapeHtml(p.id)}')" onerror="this.onerror=null;this.src='${DEFAULT_THUMB}'" />
+              <div class="pack-body">
+                <div>
+                  <div class="pack-title" onclick="openPackDetail('${escapeHtml(p.id)}')">${escapeHtml(p.name)}</div>
+                  <div class="pack-desc">${escapeHtml(p.description || "No description")}</div>
+                </div>
+                <div class="card-footer">
+                  <span class="uploader">${p.items.length} / ${MAX_PACK_ITEMS}</span>
+                  <div class="card-actions">
+                    ${admin ? `<button class="btn" type="button" onclick="openEditPackModal('${escapeHtml(p.id)}')" style="padding:6px 10px;font-size:12px;">Edit</button>` : ""}
+                    ${admin ? `<button class="btn" type="button" style="border-color:var(--error);color:var(--error);padding:6px 10px;font-size:12px;" onclick="confirmDeletePack('${escapeHtml(p.id)}')">Delete</button>` : ""}
+                    <button class="btn btn-primary" type="button" onclick="openPackDetail('${escapeHtml(p.id)}')" style="padding:6px 12px;font-size:12px;">Open</button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          `).join("")}
+        </div>
+      `;
+    }
+
     function onPackSearchInput(val) {
       packSearchQuery = val;
-      renderCurrentView();
+      renderPacksGridOnly();
     }
 
     function askPackConfirm(title, text, onConfirm) {
@@ -1824,6 +1879,7 @@
       statusBarSection.style.display = isMacroView ? "flex" : "none";
       macroGrid.style.display = isMacroView ? "grid" : "none";
       packsViewSection.style.display = isMacroView ? "none" : "block";
+      fabSubmitBtn.classList.toggle("hidden", !isMacroView);
 
       if (isMacroView) {
         renderMacros();
@@ -1839,12 +1895,7 @@
           packsAdminActions.innerHTML = `<button class="btn btn-report" type="button" onclick="openCreatePackModal()">+ Add Macro Pack</button>`;
         }
 
-        const q = packSearchQuery.trim().toLowerCase();
-        const filteredPacks = macroPacks.filter((p) =>
-          p.name.toLowerCase().includes(q) || (p.description || "").toLowerCase().includes(q)
-        );
-
-        const searchHtml = `
+        packsViewSection.innerHTML = `
           <div class="pack-search-row">
             <div class="search-box" style="min-width:240px;">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1853,39 +1904,11 @@
               </svg>
               <input type="text" id="packSearchInput" value="${escapeHtml(packSearchQuery)}" placeholder="Search macro packs by name or description..." oninput="onPackSearchInput(this.value)" />
             </div>
-            <span class="uploader">${filteredPacks.length} ${filteredPacks.length === 1 ? "pack" : "packs"}</span>
+            <span class="uploader" id="packSearchCount"></span>
           </div>
+          <div id="packsGridMount"></div>
         `;
-
-        if (!filteredPacks.length) {
-          packsViewSection.innerHTML = `${searchHtml}<div class="state-box"><h3>No macro packs found</h3><p>Try another search or create a pack in admin mode.</p></div>`;
-          return;
-        }
-
-        packsViewSection.innerHTML = `
-          ${searchHtml}
-          <div class="packs-grid">
-            ${filteredPacks.map((p) => `
-              <article class="pack-card">
-                <img class="pack-thumb" src="${escapeHtml(p.imageUrl)}" alt="${escapeHtml(p.name)}" loading="lazy" referrerpolicy="no-referrer" onclick="openPackDetail('${escapeHtml(p.id)}')" onerror="this.onerror=null;this.src='${DEFAULT_THUMB}'" />
-                <div class="pack-body">
-                  <div>
-                    <div class="pack-title" onclick="openPackDetail('${escapeHtml(p.id)}')">${escapeHtml(p.name)}</div>
-                    <div class="pack-desc">${escapeHtml(p.description || "No description")}</div>
-                  </div>
-                  <div class="card-footer">
-                    <span class="uploader">${p.items.length} / ${MAX_PACK_ITEMS}</span>
-                    <div class="card-actions">
-                      ${admin ? `<button class="btn" type="button" onclick="openEditPackModal('${escapeHtml(p.id)}')" style="padding:6px 10px;font-size:12px;">Edit</button>` : ""}
-                      ${admin ? `<button class="btn" type="button" style="border-color:var(--error);color:var(--error);padding:6px 10px;font-size:12px;" onclick="confirmDeletePack('${escapeHtml(p.id)}')">Delete</button>` : ""}
-                      <button class="btn btn-primary" type="button" onclick="openPackDetail('${escapeHtml(p.id)}')" style="padding:6px 12px;font-size:12px;">Open</button>
-                    </div>
-                  </div>
-                </div>
-              </article>
-            `).join("")}
-          </div>
-        `;
+        renderPacksGridOnly();
         return;
       }
 
@@ -1978,7 +2001,9 @@
       document.getElementById("packNameInput").value = "";
       document.getElementById("packDescInput").value = "";
       document.getElementById("packImageInput").value = "";
-      document.getElementById("packFeedback").textContent = "";
+      const fb = document.getElementById("packFeedback");
+      fb.className = "feedback";
+      fb.textContent = "";
       document.getElementById("packModalBackdrop").classList.add("open");
     }
 
@@ -1991,7 +2016,9 @@
       document.getElementById("packNameInput").value = pack.name;
       document.getElementById("packDescInput").value = pack.description;
       document.getElementById("packImageInput").value = pack.imageUrl;
-      document.getElementById("packFeedback").textContent = "";
+      const fb = document.getElementById("packFeedback");
+      fb.className = "feedback";
+      fb.textContent = "";
       document.getElementById("packModalBackdrop").classList.add("open");
     }
 
@@ -2315,7 +2342,9 @@
       document.getElementById("editDownloadUrl").value = macro.url;
       document.getElementById("editUsesCbf").checked = Boolean(macro.cbf);
       document.getElementById("editUsesCbs").checked = Boolean(macro.cbs);
-      document.getElementById("editFeedback").textContent = "";
+      const fb = document.getElementById("editFeedback");
+      fb.className = "feedback";
+      fb.textContent = "";
       document.getElementById("editMacroBackdrop").classList.add("open");
     }
 
@@ -2402,12 +2431,15 @@
     }
 
     function handleSubmitButtonClick() {
+      if (currentView !== "macros") return;
       const remaining = getRemainingCooldownMs();
       if (remaining > 0) {
         showMiniToast(`Please wait ${formatRemainingTime(remaining)} before submitting another macro.`);
         return;
       }
-      document.getElementById("submitFeedback").textContent = "";
+      const fb = document.getElementById("submitFeedback");
+      fb.className = "feedback";
+      fb.textContent = "";
       document.getElementById("submitModalBackdrop").classList.add("open");
     }
 
@@ -2519,8 +2551,13 @@
         <div><strong>Uploaded By:</strong> ${escapeHtml(macro.uploader)}</div>
         <div><strong>Mode:</strong> ${escapeHtml(getPhysicsModeLabel(macro))}</div>
       `;
-      document.getElementById("detailDownloadLink").href = macro.url || "#";
-      document.getElementById("detailFeedback").textContent = "";
+      const linkEl = document.getElementById("detailDownloadLink");
+      linkEl.href = macro.url || "#";
+      linkEl.style.pointerEvents = macro.url ? "auto" : "none";
+      linkEl.style.opacity = macro.url ? "1" : "0.5";
+      const fb = document.getElementById("detailFeedback");
+      fb.className = "feedback";
+      fb.textContent = "";
       document.getElementById("pendingDetailBackdrop").classList.add("open");
     }
 
@@ -2638,6 +2675,7 @@
       document.querySelectorAll("#sortBar .chip[data-sort]").forEach((c) => c.classList.toggle("active", c === chip));
       currentSort = chip.dataset.sort;
       currentView = "macros";
+      packsChipBtn.classList.remove("active");
       renderCurrentView();
     });
 
@@ -2647,6 +2685,7 @@
       document.querySelectorAll("#filterBar .chip[data-filter]").forEach((c) => c.classList.toggle("active", c === chip));
       currentFilter = chip.dataset.filter;
       currentView = "macros";
+      packsChipBtn.classList.remove("active");
       renderModBanner();
       renderCurrentView();
     });
