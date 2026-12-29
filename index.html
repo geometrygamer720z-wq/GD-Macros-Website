@@ -419,7 +419,7 @@
     <section class="controls" id="packsBarSection" style="display:none;">
       <div class="filters-wrap" style="width:100%;justify-content:space-between;">
         <div class="sort-group">
-          <button class="btn" type="button" onclick="switchView('macros')" style="padding:8px 13px;font-size:13px;">← Back to Macros</button>
+          <button class="btn" id="packsBackBtn" type="button" onclick="handlePacksBackClick()" style="padding:8px 13px;font-size:13px;">← Back to Macros</button>
           <button class="chip active" onclick="switchView('packs')">Macro Packs</button>
         </div>
         <div class="card-actions" id="packsAdminActions"></div>
@@ -1016,6 +1016,7 @@
     const modBannerWrap = document.getElementById("modBannerWrap");
     const macrosControlsSection = document.getElementById("macrosControlsSection");
     const packsBarSection = document.getElementById("packsBarSection");
+    const packsBackBtn = document.getElementById("packsBackBtn");
     const statusBarSection = document.getElementById("statusBarSection");
     const packsViewSection = document.getElementById("packsViewSection");
     const fabSubmitBtn = document.getElementById("fabSubmitBtn");
@@ -1791,6 +1792,14 @@
       renderCurrentView();
     }
 
+    function handlePacksBackClick() {
+      if (currentView === "packDetail") {
+        switchView("packs");
+        return;
+      }
+      switchView("macros");
+    }
+
     function openPackDetail(packId) {
       activePackId = packId;
       currentView = "packDetail";
@@ -1882,6 +1891,10 @@
       macroGrid.style.display = isMacroView ? "grid" : "none";
       packsViewSection.style.display = isMacroView ? "none" : "block";
       fabSubmitBtn.classList.toggle("hidden", !isMacroView);
+
+      if (packsBackBtn) {
+        packsBackBtn.textContent = currentView === "packDetail" ? "← Back to Macro Packs" : "← Back to Macros";
+      }
 
       if (isMacroView) {
         renderMacros();
@@ -1990,7 +2003,6 @@
               <p class="creator">${escapeHtml(pack.description || "No description")} • ${pack.items.length} / ${MAX_PACK_ITEMS}</p>
             </div>
           </div>
-          <button class="btn" type="button" onclick="switchView('packs')">← Back to Macro Packs</button>
         </div>
         <div class="grid">${cardsHtml || `<div class="state-box"><h3>Empty Macro Pack</h3><p>No macros added to this pack yet.</p></div>`}</div>
       `;
@@ -2659,6 +2671,7 @@
       askReviewConfirm,
       setModImageMode,
       switchView,
+      handlePacksBackClick,
       openPackDetail,
       onPackSearchInput,
       openCreatePackModal,
