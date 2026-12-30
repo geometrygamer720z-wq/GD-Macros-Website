@@ -228,7 +228,6 @@
       padding: 10px;
     }
     .mod-banner-title { font-size: 13px; font-weight: 800; color: #ffffff; line-height: 1.2; }
-    .mod-banner-sub { font-size: 11px; color: var(--muted); line-height: 1.25; word-break: break-word; }
     .mod-banner-cta {
       width: 100%;
       padding: 7px 10px;
@@ -494,7 +493,6 @@
       <div class="filters-wrap" style="width:100%;justify-content:space-between;">
         <div class="sort-group">
           <button class="btn" id="packsBackBtn" type="button" onclick="handlePacksBackClick()" style="padding:8px 13px;font-size:13px;">← Back to Macros</button>
-          <button class="chip active" onclick="switchView('packs')">Macro Packs</button>
         </div>
         <div class="card-actions" id="packsAdminActions"></div>
       </div>
@@ -1440,10 +1438,6 @@
       title.className = "mod-banner-title";
       title.textContent = `${label} Mod`;
 
-      const sub = document.createElement("div");
-      sub.className = "mod-banner-sub";
-      sub.textContent = savedUrl ? "Link ready" : "No link yet";
-
       const cta = document.createElement("button");
       cta.type = "button";
       cta.className = "mod-banner-cta";
@@ -1456,7 +1450,7 @@
         }
       };
 
-      card.append(title, sub, cta);
+      card.append(title, cta);
 
       if (isAdmin()) {
         const adminRow = document.createElement("div");
