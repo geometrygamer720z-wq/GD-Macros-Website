@@ -1878,6 +1878,7 @@
         cbf: Boolean(value.cbf),
         cbs: Boolean(value.cbs),
         uploader: value.uploader || "Anonymous",
+        submitterDiscordId: value.submitterDiscordId ? String(value.submitterDiscordId).trim() : "",
         imageUrl: normalizeHttpUrl(value.imageUrl) || DEFAULT_THUMB,
         url: normalizeHttpUrl(value.url) || "",
         downloads: Number(downloadsMap?.[id] ?? value.downloads ?? 0) || 0,
@@ -2034,6 +2035,9 @@
       const roleId = WEBHOOK_ROLE_IDS[type];
       const embedImageUrl = normalizeHttpUrl(imageUrlOverride || macro.imageUrl) || DEFAULT_THUMB;
       const modeLabel = getPhysicsModeLabel(macro);
+      const submitterDiscordLine = macro.submitterDiscordId
+        ? `\nSubmitter Discord ID: \`${macro.submitterDiscordId}\``
+        : "";
 
       return {
         content: roleId ? `<@&${roleId}>` : undefined,
@@ -2044,7 +2048,7 @@
           description:
             `**${macro.name}** • Level by **${macro.creator}** • Macro by **${macro.macroCreator}**\n` +
             `ID: \`${macro.levelId}\` • GD \`${macro.version}\` • Mode: \`${modeLabel}\`\n` +
-            `Uploaded by: **${macro.uploader}**\n\n` +
+            `Uploaded by: **${macro.uploader}**${submitterDiscordLine}\n\n` +
             `Macro:\n${formatMacroLine(macro.bot)}\n\n` +
             `Difficulty:\n${formatStatusLine(macro.status)}\n\n` +
             `Download: ${macro.url}`,
@@ -2779,6 +2783,7 @@
         url: normalizeHttpUrl(document.getElementById("editDownloadUrl").value),
         cbf: document.getElementById("editUsesCbf").checked,
         cbs: document.getElementById("editUsesCbs").checked,
+        ...(editingMacro.submitterDiscordId ? { submitterDiscordId: String(editingMacro.submitterDiscordId).trim() } : {}),
         createdAt: editingMacro.createdAt || Date.now()
       };
 
@@ -2849,6 +2854,7 @@
         showMiniToast(`Please wait ${formatRemainingTime(remaining)} before submitting another macro.`);
         return;
       }
+      checkDiscordSession();
       const fb = document.getElementById("submitFeedback");
       fb.className = "feedback";
       fb.textContent = "";
@@ -2859,6 +2865,8 @@
       e.preventDefault();
       const feedback = document.getElementById("submitFeedback");
       const btn = document.getElementById("submitMacroBtn");
+      const discordId = discordSessionUser?.id ? String(discordSessionUser.id).trim() : "";
+
       const macro = {
         name: document.getElementById("levelName").value.trim(),
         levelId: document.getElementById("levelId").value.trim(),
@@ -2872,6 +2880,7 @@
         url: normalizeHttpUrl(document.getElementById("downloadUrl").value),
         cbf: document.getElementById("usesCbf").checked,
         cbs: document.getElementById("usesCbs").checked,
+        ...(discordId ? { submitterDiscordId: discordId } : {}),
         createdAt: Date.now()
       };
 
@@ -2956,6 +2965,7 @@
         <div><strong>GD Version:</strong> ${escapeHtml(macro.version)}</div>
         <div><strong>Uploaded By:</strong> ${escapeHtml(macro.uploader)}</div>
         <div><strong>Mode:</strong> ${escapeHtml(getPhysicsModeLabel(macro))}</div>
+        ${macro.submitterDiscordId ? `<div><strong>Discord ID:</strong> ${escapeHtml(macro.submitterDiscordId)}</div>` : ""}
       `;
       const linkEl = document.getElementById("detailDownloadLink");
       linkEl.href = macro.url || "#";
@@ -3003,6 +3013,7 @@
               url: macro.url,
               cbf: macro.cbf,
               cbs: macro.cbs,
+              ...(macro.submitterDiscordId ? { submitterDiscordId: String(macro.submitterDiscordId).trim() } : {}),
               createdAt: Date.now()
             })
           });
