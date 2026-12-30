@@ -76,6 +76,9 @@
       border-radius: 10px;
       border: 1px solid rgba(255, 255, 255, 0.18);
       background: rgba(12, 12, 15, 0.85);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
       cursor: pointer;
       transition: all 0.18s ease;
       overflow: hidden;
@@ -88,6 +91,7 @@
     .btn-packs-img.active {
       background: #ffffff;
       border-color: #ffffff;
+      color: #000000;
       box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25);
     }
     .btn-packs-img img {
@@ -95,7 +99,13 @@
       width: auto;
       max-width: 122px;
       object-fit: contain;
+      display: none;
+    }
+    .btn-packs-img.has-image img {
       display: block;
+    }
+    .btn-packs-img.has-image .btn-packs-fallback {
+      display: none;
     }
 
     .btn {
@@ -399,7 +409,8 @@
       </div>
       <div class="nav-actions">
         <button class="btn-packs-img" id="packsChipBtn" type="button" aria-label="Macro Packs" title="Macro Packs" onclick="switchView('packs')">
-          <img src="https://files.catbox.moe/yy60kc.png" alt="Macro Packs" referrerpolicy="no-referrer" />
+          <img id="packsBtnImg" alt="Macro Packs" referrerpolicy="no-referrer" />
+          <span class="btn-packs-fallback">Macro Packs</span>
         </button>
         <button class="btn btn-discord" type="button" onclick="handleDiscordButton()">
           <svg width="19" height="15" viewBox="0 0 127.14 96.36" fill="currentColor" aria-hidden="true">
@@ -867,6 +878,7 @@
       <div class="form-grid">
         <button class="btn btn-primary" type="button" onclick="openPendingListModal()">Pending Macros</button>
         <button class="btn" type="button" id="toggleEditModeBtn" onclick="toggleEditMode()">Edit Mode</button>
+        <button class="btn" type="button" onclick="closeModalById('adminOptionsBackdrop'); openMacroPacksPhotoModal();">Edit Macro Packs Photo</button>
         <button class="btn btn-discord" type="button" onclick="closeModalById('adminOptionsBackdrop'); openDiscordLinkModal();">Edit Discord Link</button>
         <button class="btn" type="button" style="border-color:var(--error);color:var(--error);" onclick="logoutAdmin()">Lock Admin Session</button>
       </div>
@@ -937,6 +949,7 @@
     const PUBLIC_DB_URL = "https://gd-macros-website-default-rtdb.firebaseio.com";
     const MACROS_DB_URL = PUBLIC_DB_URL;
     const MOD_ASSETS_DB_URL = PUBLIC_DB_URL;
+    const MACRO_PACKS_BTN_PATH = "mod_assets/ui/macro_packs_button.json";
     const DOWNLOADS_DB_URL = "https://ilmw-extras-default-rtdb.firebaseio.com";
     const WEBHOOK_PROXY_URL = "https://gdmacroweb.geometrygamer720z.workers.dev";
     const MAX_PACK_ITEMS = 75;
@@ -1014,7 +1027,9 @@
     let adminSettings = null;
     let modLinks = {};
     let modImages = {};
+    let macroPacksButtonImage = "";
     let activeModKey = null;
+    let imageModalTarget = "mod"; // "mod" | "packs_button"
     let modImageMode = "link";
     let allMacros = [];
     let macroPacks = [];
@@ -1056,6 +1071,7 @@
     const packsViewSection = document.getElementById("packsViewSection");
     const fabSubmitBtn = document.getElementById("fabSubmitBtn");
     const packsChipBtn = document.getElementById("packsChipBtn");
+    const packsBtnImg = document.getElementById("packsBtnImg");
 
     function isAdmin() {
       return Boolean(currentUser && currentUser.uid === ADMIN_UID);
@@ -1124,18 +1140,38 @@
         closeModalById("addMacroToPackBackdrop");
       }
       if (toggleEditModeBtn) toggleEditModeBtn.textContent = editModeEnabled ? "Exit Edit Mode" : "Edit Mode";
+      renderPacksButtonImage();
       renderModBanner();
       renderCurrentView();
     }
 
+    function renderPacksButtonImage() {
+      const src = normalizeImageSource(macroPacksButtonImage);
+      if (src) {
+        packsBtnImg.src = src;
+        packsBtnImg.onerror = () => {
+          packsBtnImg.removeAttribute("src");
+          packsChipBtn.classList.remove("has-image");
+        };
+        packsChipBtn.classList.add("has-image");
+      } else {
+        packsBtnImg.removeAttribute("src");
+        packsChipBtn.classList.remove("has-image");
+      }
+    }
+
     async function loadPublicModConfig() {
       try {
-        const [linksRes, imagesRes] = await Promise.all([
+        const [linksRes, imagesRes, packsBtnRes] = await Promise.all([
           fetch(`${MOD_ASSETS_DB_URL}/mod_assets/links.json`).catch(() => null),
-          fetch(`${MOD_ASSETS_DB_URL}/mod_assets/images.json`).catch(() => null)
+          fetch(`${MOD_ASSETS_DB_URL}/mod_assets/images.json`).catch(() => null),
+          fetch(`${MOD_ASSETS_DB_URL}/${MACRO_PACKS_BTN_PATH}`).catch(() => null)
         ]);
         modLinks = linksRes?.ok ? ((await linksRes.json()) || {}) : {};
         modImages = imagesRes?.ok ? ((await imagesRes.json()) || {}) : {};
+        const packsBtnRaw = packsBtnRes?.ok ? (await packsBtnRes.json()) : "";
+        macroPacksButtonImage = typeof packsBtnRaw === "string" ? packsBtnRaw.trim() : "";
+        renderPacksButtonImage();
         renderModBanner();
       } catch (err) {
         console.error(err);
@@ -1320,10 +1356,26 @@
 
     function openModImageModal(key) {
       if (!requireAdmin()) return;
+      imageModalTarget = "mod";
       activeModKey = key;
       const label = MOD_LABELS[key];
       const current = modImages?.[key] || "";
       document.getElementById("modImageTitle").textContent = `${label} Edit Image`;
+      document.getElementById("modImageLinkInput").value = current.startsWith("data:image/") ? "" : current;
+      document.getElementById("modImageFileInput").value = "";
+      const fb = document.getElementById("modImageFeedback");
+      fb.className = "feedback";
+      fb.textContent = "";
+      setModImageMode(current.startsWith("data:image/") ? "file" : "link");
+      document.getElementById("modImageBackdrop").classList.add("open");
+    }
+
+    function openMacroPacksPhotoModal() {
+      if (!requireAdmin()) return;
+      imageModalTarget = "packs_button";
+      activeModKey = null;
+      const current = macroPacksButtonImage || "";
+      document.getElementById("modImageTitle").textContent = "Edit Macro Packs Photo";
       document.getElementById("modImageLinkInput").value = current.startsWith("data:image/") ? "" : current;
       document.getElementById("modImageFileInput").value = "";
       const fb = document.getElementById("modImageFeedback");
@@ -1344,8 +1396,9 @@
 
     document.getElementById("modImageForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!requireAdmin() || !activeModKey) return;
-      const key = activeModKey;
+      if (!requireAdmin()) return;
+      if (imageModalTarget === "mod" && !activeModKey) return;
+
       const feedback = document.getElementById("modImageFeedback");
       const btn = document.getElementById("saveModImageBtn");
 
@@ -1376,17 +1429,31 @@
       btn.disabled = true;
       btn.textContent = "Saving...";
       try {
-        const endpoint = await dbUrl(MOD_ASSETS_DB_URL, `mod_assets/images/${encodeURIComponent(key)}.json`);
-        const res = await fetch(endpoint, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(imageValue)
-        });
-        if (!res.ok) throw new Error(`Firebase error HTTP ${res.status}`);
-        modImages[key] = imageValue;
-        renderModBanner();
+        if (imageModalTarget === "packs_button") {
+          const endpoint = await dbUrl(MOD_ASSETS_DB_URL, MACRO_PACKS_BTN_PATH);
+          const res = await fetch(endpoint, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(imageValue)
+          });
+          if (!res.ok) throw new Error(`Firebase error HTTP ${res.status}`);
+          macroPacksButtonImage = imageValue;
+          renderPacksButtonImage();
+        } else {
+          const key = activeModKey;
+          const endpoint = await dbUrl(MOD_ASSETS_DB_URL, `mod_assets/images/${encodeURIComponent(key)}.json`);
+          const res = await fetch(endpoint, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(imageValue)
+          });
+          if (!res.ok) throw new Error(`Firebase error HTTP ${res.status}`);
+          modImages[key] = imageValue;
+          renderModBanner();
+        }
+
         feedback.className = "feedback ok";
-        feedback.textContent = "Saved to Firebase.";
+        feedback.textContent = "Saved to GD Macros Firebase.";
         setTimeout(() => closeModalById("modImageBackdrop"), 650);
       } catch (err) {
         console.error(err);
@@ -2695,6 +2762,7 @@
       handleSubmitButtonClick,
       openPendingListModal,
       toggleEditMode,
+      openMacroPacksPhotoModal,
       openDiscordLinkModal,
       logoutAdmin,
       closeModalById,
