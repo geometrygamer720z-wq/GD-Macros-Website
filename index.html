@@ -32,7 +32,7 @@
       --warn: #f59e0b;
       --radius: 14px;
 
-      /* Macro Packs button scale variable (synced from Firebase) */
+      /* Macro Packs button scale variable (synced from Firebase, no upper/lower cap) */
       --packs-scale: 1;
     }
 
@@ -57,7 +57,7 @@
       background-color: #1f2328;
       background-image: linear-gradient(90deg, rgba(24, 27, 31, 0.96) 0%, rgba(44, 49, 56, 0.92) 55%, rgba(24, 27, 31, 0.96) 100%);
       backdrop-filter: blur(8px);
-      overflow: hidden;
+      overflow: visible;
     }
 
     .nav { display: flex; align-items: center; justify-content: space-between; min-height: 76px; padding: 10px 0; gap: 12px; }
@@ -102,7 +102,6 @@
     .btn-packs-img img {
       height: calc(36px * var(--packs-scale));
       width: auto;
-      max-width: calc(160px * var(--packs-scale));
       object-fit: contain;
       display: block;
       border: none;
@@ -114,22 +113,23 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      min-height: 112px;
+      min-height: 140px;
+      max-height: 360px;
       padding: 18px;
       border-radius: 12px;
       border: 1px dashed var(--border);
       background:
         linear-gradient(90deg, rgba(24, 27, 31, 0.96) 0%, rgba(44, 49, 56, 0.92) 55%, rgba(24, 27, 31, 0.96) 100%);
-      overflow: hidden;
+      overflow: auto;
     }
     .packs-preview-img {
       height: calc(36px * var(--preview-scale, 1));
       width: auto;
-      max-width: calc(160px * var(--preview-scale, 1));
       object-fit: contain;
       display: none;
       border: none;
       background: transparent;
+      flex-shrink: 0;
     }
     .packs-preview-img.ready {
       display: block;
@@ -533,7 +533,7 @@
     <span>Submit Macro</span>
   </button>
 
-  <!-- Admin-only: Edit Packs Button Size (X & Y) with Live Preview -->
+  <!-- Admin-only: Edit Packs Button Size (X & Y, no limit) with Live Preview -->
   <div class="modal-backdrop" id="packsLayoutBackdrop" onclick="closeBackdrop(event, 'packsLayoutBackdrop')">
     <div class="modal center">
       <div class="modal-header">
@@ -547,8 +547,8 @@
         </div>
 
         <div class="field">
-          <label for="layoutSizeInput">Tamaño (X y Y, %)</label>
-          <input type="number" id="layoutSizeInput" min="50" max="220" step="1" required placeholder="120" oninput="updatePacksLayoutPreview()" />
+          <label for="layoutSizeInput">Tamaño (X y Y, % sin límite)</label>
+          <input type="number" id="layoutSizeInput" min="1" step="any" required placeholder="120" oninput="updatePacksLayoutPreview()" />
         </div>
 
         <div class="field">
@@ -1180,22 +1180,21 @@
       toastTimer = setTimeout(() => { miniToast.classList.remove("visible"); }, durationMs);
     }
 
-    function clampNum(val, min, max, fallback) {
+    function parsePositiveSize(val, fallback) {
       const n = Number(val);
-      if (!Number.isFinite(n)) return fallback;
-      return Math.max(min, Math.min(max, Math.round(n)));
+      if (!Number.isFinite(n) || n <= 0) return fallback;
+      return n;
     }
 
     function normalizeStylePreset(raw, fallback) {
       if (typeof raw === "number" || typeof raw === "string") {
-        return { size: clampNum(raw, 50, 220, fallback.size) };
+        return { size: parsePositiveSize(raw, fallback.size) };
       }
-      if (raw && Number.isFinite(Number(raw.size))) {
-        return { size: clampNum(raw.size, 50, 220, fallback.size) };
+      if (raw && Number.isFinite(Number(raw.size)) && Number(raw.size) > 0) {
+        return { size: Number(raw.size) };
       }
-      if (raw && Number.isFinite(Number(raw.imgHeight))) {
-        const inferred = Math.round((Number(raw.imgHeight) / 36) * 100);
-        return { size: clampNum(inferred, 50, 220, fallback.size) };
+      if (raw && Number.isFinite(Number(raw.imgHeight)) && Number(raw.imgHeight) > 0) {
+        return { size: (Number(raw.imgHeight) / 36) * 100 };
       }
       return { size: fallback.size };
     }
@@ -1206,13 +1205,13 @@
 
     function applyButtonStyleConfig() {
       const preset = isMobileViewport() ? buttonStyleConfig.mobile : buttonStyleConfig.desktop;
-      const scale = clampNum(preset?.size, 50, 220, 100) / 100;
+      const scale = parsePositiveSize(preset?.size, 100) / 100;
       document.documentElement.style.setProperty("--packs-scale", String(scale));
     }
 
     function updatePacksLayoutPreview() {
       const rawSize = document.getElementById("layoutSizeInput")?.value;
-      const scale = clampNum(rawSize, 50, 220, 100) / 100;
+      const scale = parsePositiveSize(rawSize, 100) / 100;
       packsPreviewBox.style.setProperty("--preview-scale", String(scale));
 
       const src = normalizeImageSource(macroPacksButtonImage);
