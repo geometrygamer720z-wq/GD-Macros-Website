@@ -84,30 +84,10 @@
       overflow: visible;
       flex-shrink: 0;
     }
-    .btn-packs-img.has-image {
-      display: inline-flex;
-    }
-    .btn-packs-img:hover {
-      background: transparent;
-      border: none;
-      box-shadow: none;
-      filter: brightness(1.06);
-    }
-    .btn-packs-img.active {
-      background: transparent;
-      border: none;
-      box-shadow: none;
-      opacity: 0.92;
-    }
-    .btn-packs-img img {
-      height: calc(36px * var(--packs-scale));
-      width: auto;
-      object-fit: contain;
-      display: block;
-      border: none;
-      background: transparent;
-      box-shadow: none;
-    }
+    .btn-packs-img.has-image { display: inline-flex; }
+    .btn-packs-img:hover { background: transparent; border: none; box-shadow: none; filter: brightness(1.06); }
+    .btn-packs-img.active { background: transparent; border: none; box-shadow: none; opacity: 0.92; }
+    .btn-packs-img img { height: calc(36px * var(--packs-scale)); width: auto; object-fit: contain; display: block; border: none; background: transparent; box-shadow: none; }
 
     .packs-preview-box {
       display: flex;
@@ -118,26 +98,12 @@
       padding: 18px;
       border-radius: 12px;
       border: 1px dashed var(--border);
-      background:
-        linear-gradient(90deg, rgba(24, 27, 31, 0.96) 0%, rgba(44, 49, 56, 0.92) 55%, rgba(24, 27, 31, 0.96) 100%);
+      background: linear-gradient(90deg, rgba(24, 27, 31, 0.96) 0%, rgba(44, 49, 56, 0.92) 55%, rgba(24, 27, 31, 0.96) 100%);
       overflow: auto;
     }
-    .packs-preview-img {
-      height: calc(36px * var(--preview-scale, 1));
-      width: auto;
-      object-fit: contain;
-      display: none;
-      border: none;
-      background: transparent;
-      flex-shrink: 0;
-    }
-    .packs-preview-img.ready {
-      display: block;
-    }
-    .packs-preview-empty {
-      font-size: 12px;
-      color: var(--muted);
-    }
+    .packs-preview-img { height: calc(36px * var(--preview-scale, 1)); width: auto; object-fit: contain; display: none; border: none; background: transparent; flex-shrink: 0; }
+    .packs-preview-img.ready { display: block; }
+    .packs-preview-empty { font-size: 12px; color: var(--muted); }
 
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -154,7 +120,6 @@
     .btn-discord { background: rgba(88, 101, 242, 0.92); border-color: rgba(255, 255, 255, 0.16); color: #fff; }
     .btn-discord:hover:not(:disabled) { background: #4752c4; border-color: rgba(255, 255, 255, 0.25); }
 
-    /* Siempre visible para todos */
     .admin-menu-btn {
       width: 40px; height: 40px; border-radius: 10px;
       border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(12, 12, 15, 0.85);
@@ -172,6 +137,17 @@
     }
     .account-box strong { display: block; font-size: 14px; margin-bottom: 4px; }
     .account-box small { display: block; color: var(--muted); font-size: 12px; word-break: break-all; }
+
+    .cookie-notice {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: left;
+    }
+
     .menu-divider { height: 1px; background: var(--border); margin: 4px 0; }
 
     .hero { padding: 48px 0 32px; text-align: center; }
@@ -216,80 +192,17 @@
       transition: border-color 0.18s ease, transform 0.18s ease;
     }
     .mod-card:hover { border-color: #4b5563; transform: translateY(-2px); }
-    .mod-banner-img {
-      width: 148px;
-      height: 148px;
-      object-fit: cover;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      display: block;
-      background: var(--bg);
-    }
-    .mod-banner-placeholder {
-      width: 148px;
-      height: 148px;
-      border-radius: 10px;
-      border: 1px dashed var(--border);
-      background: var(--bg);
-      color: var(--muted);
-      font-size: 12px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 10px;
-    }
+    .mod-banner-img { width: 148px; height: 148px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); display: block; background: var(--bg); }
+    .mod-banner-placeholder { width: 148px; height: 148px; border-radius: 10px; border: 1px dashed var(--border); background: var(--bg); color: var(--muted); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; padding: 10px; }
     .mod-banner-title { font-size: 13px; font-weight: 800; color: #ffffff; line-height: 1.2; }
-    .mod-banner-cta {
-      width: 100%;
-      padding: 7px 10px;
-      border-radius: 8px;
-      border: none;
-      background: #ffffff;
-      color: #000000;
-      font-size: 11px;
-      font-weight: 800;
-      white-space: nowrap;
-      cursor: pointer;
-    }
-    .mod-admin-actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      width: 100%;
-    }
-    .mod-admin-btn {
-      padding: 6px 8px;
-      border-radius: 7px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-    }
+    .mod-banner-cta { width: 100%; padding: 7px 10px; border-radius: 8px; border: none; background: #ffffff; color: #000000; font-size: 11px; font-weight: 800; white-space: nowrap; cursor: pointer; }
+    .mod-admin-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
+    .mod-admin-btn { padding: 6px 8px; border-radius: 7px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 11px; font-weight: 700; cursor: pointer; }
     .mod-admin-btn:hover { background: var(--surface-hover); border-color: #4b5563; }
 
-    .mode-switch {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    .mode-btn {
-      padding: 9px 12px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--muted);
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .mode-btn.active {
-      background: #ffffff;
-      border-color: #ffffff;
-      color: #000000;
-    }
+    .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .mode-btn { padding: 9px 12px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg); color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer; }
+    .mode-btn.active { background: #ffffff; border-color: #ffffff; color: #000000; }
 
     .status-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; font-size: 13px; color: var(--muted); }
     .db-status { display: inline-flex; align-items: center; gap: 6px; }
@@ -365,40 +278,12 @@
     .field input:focus, .field select:focus, .field textarea:focus { border-color: #ffffff; }
 
     .radio-list { display: flex; flex-direction: column; gap: 8px; text-align: left; }
-    .radio-option {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 14px;
-      cursor: pointer;
-      transition: border-color 0.15s ease, background 0.15s ease;
-    }
+    .radio-option { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 14px; cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease; }
     .radio-option:hover { border-color: #32323d; background: var(--surface-hover); }
     .radio-option input { position: absolute; opacity: 0; pointer-events: none; }
-    .radio-dot {
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      border: 2px solid var(--muted);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      transition: border-color 0.15s ease;
-    }
+    .radio-dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--muted); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; transition: border-color 0.15s ease; }
     .radio-option input:checked + .radio-dot { border-color: #22c55e; }
-    .radio-option input:checked + .radio-dot::after {
-      content: "";
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: #22c55e;
-    }
+    .radio-option input:checked + .radio-dot::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #22c55e; }
 
     .checkbox-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .checkbox-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; font-size: 13px; cursor: pointer; }
@@ -543,7 +428,7 @@
     <span>Submit Macro</span>
   </button>
 
-  <!-- Menú de los 3 puntos (Account para todos + Admin Options solo si eres admin) -->
+  <!-- Account & Admin Menu -->
   <div class="modal-backdrop" id="menuOptionsBackdrop" onclick="closeBackdrop(event, 'menuOptionsBackdrop')">
     <div class="modal center">
       <div class="modal-header">
@@ -554,6 +439,10 @@
         <div class="account-box" id="discordAccountBox">
           <strong id="discordAccountTitle">Checking Discord session...</strong>
           <small id="discordAccountSub">Connecting to auth worker...</small>
+        </div>
+
+        <div class="cookie-notice">
+          Cookies are required to keep your account signed in.
         </div>
 
         <a
@@ -597,7 +486,7 @@
         </div>
 
         <div class="field">
-          <label for="layoutSizeInput">Tamaño (X y Y, % sin límite)</label>
+          <label for="layoutSizeInput">Size (X and Y, %)</label>
           <input type="number" id="layoutSizeInput" min="1" step="any" required placeholder="120" oninput="updatePacksLayoutPreview()" />
         </div>
 
@@ -605,7 +494,7 @@
           <label>Preview</label>
           <div class="packs-preview-box" id="packsPreviewBox">
             <img class="packs-preview-img" id="packsPreviewImg" alt="Preview" referrerpolicy="no-referrer" />
-            <span class="packs-preview-empty" id="packsPreviewEmpty">Sin imagen cargada</span>
+            <span class="packs-preview-empty" id="packsPreviewEmpty">No image loaded</span>
           </div>
         </div>
 
