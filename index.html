@@ -31,6 +31,13 @@
       --error: #ef4444;
       --warn: #f59e0b;
       --radius: 14px;
+
+      /* Macro Packs button layout variables (synced from Firebase) */
+      --packs-btn-h: 40px;
+      --packs-btn-max-w: 150px;
+      --packs-img-h: 28px;
+      --packs-radius: 0px;
+      --packs-pad-x: 0px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -68,44 +75,44 @@
     .nav-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 
     .btn-packs-img {
-      display: inline-flex;
+      display: none;
       align-items: center;
       justify-content: center;
-      height: 40px;
-      padding: 0 10px;
-      border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      background: rgba(12, 12, 15, 0.85);
-      color: var(--text);
-      font-size: 12px;
-      font-weight: 700;
+      height: var(--packs-btn-h);
+      max-width: var(--packs-btn-max-w);
+      padding: 0 var(--packs-pad-x);
+      border: none;
+      border-radius: var(--packs-radius);
+      background: transparent;
+      box-shadow: none;
       cursor: pointer;
-      transition: all 0.18s ease;
+      transition: transform 0.16s ease, opacity 0.16s ease;
       overflow: hidden;
     }
+    .btn-packs-img.has-image {
+      display: inline-flex;
+    }
     .btn-packs-img:hover {
-      background: var(--surface-hover);
-      border-color: rgba(255, 255, 255, 0.34);
+      background: transparent;
+      border: none;
+      box-shadow: none;
       transform: translateY(-1px);
     }
     .btn-packs-img.active {
-      background: #ffffff;
-      border-color: #ffffff;
-      color: #000000;
-      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25);
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      opacity: 0.92;
     }
     .btn-packs-img img {
-      height: 26px;
+      height: var(--packs-img-h);
       width: auto;
-      max-width: 122px;
+      max-width: 100%;
       object-fit: contain;
-      display: none;
-    }
-    .btn-packs-img.has-image img {
       display: block;
-    }
-    .btn-packs-img.has-image .btn-packs-fallback {
-      display: none;
+      border: none;
+      background: transparent;
+      box-shadow: none;
     }
 
     .btn {
@@ -309,7 +316,7 @@
     .modal-backdrop.top-layer { z-index: 120; }
 
     .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; max-width: 500px; width: 100%; padding: 24px; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.88); }
-    .modal.center { max-width: 420px; text-align: center; }
+    .modal.center { max-width: 440px; text-align: center; }
     .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; gap: 12px; }
     .modal h3 { font-size: 20px; font-weight: 700; }
     .close-btn { background: var(--bg); border: 1px solid var(--border); color: var(--text); width: 34px; height: 34px; border-radius: 8px; cursor: pointer; font-size: 16px; display: grid; place-items: center; flex-shrink: 0; }
@@ -384,8 +391,6 @@
     @media (max-width: 640px) {
       .nav-actions .btn span { display: none; }
       .nav-actions .btn { padding: 10px 12px; }
-      .btn-packs-img { padding: 0 8px; }
-      .btn-packs-img img { height: 22px; max-width: 92px; }
       .brand-icon { width: 34px; height: 34px; }
       .filter-divider { display: none; }
       .form-row, .detail-rows, .checkbox-grid { grid-template-columns: 1fr; }
@@ -410,7 +415,6 @@
       <div class="nav-actions">
         <button class="btn-packs-img" id="packsChipBtn" type="button" aria-label="Macro Packs" title="Macro Packs" onclick="switchView('packs')">
           <img id="packsBtnImg" alt="Macro Packs" referrerpolicy="no-referrer" />
-          <span class="btn-packs-fallback">Macro Packs</span>
         </button>
         <button class="btn btn-discord" type="button" onclick="handleDiscordButton()">
           <svg width="19" height="15" viewBox="0 0 127.14 96.36" fill="currentColor" aria-hidden="true">
@@ -504,6 +508,47 @@
     </svg>
     <span>Submit Macro</span>
   </button>
+
+  <!-- Admin-only: Edit Packs Button Layout for Android & PC -->
+  <div class="modal-backdrop" id="packsLayoutBackdrop" onclick="closeBackdrop(event, 'packsLayoutBackdrop')">
+    <div class="modal center">
+      <div class="modal-header">
+        <h3>Edit Packs Button Layout</h3>
+        <button class="close-btn" type="button" onclick="closeModalById('packsLayoutBackdrop')" aria-label="Close">&times;</button>
+      </div>
+      <form class="form-grid" id="packsLayoutForm">
+        <div class="mode-switch" role="tablist" aria-label="Device target">
+          <button type="button" class="mode-btn active" id="layoutTargetMobileBtn" onclick="setLayoutTarget('mobile')">Android / Mobile</button>
+          <button type="button" class="mode-btn" id="layoutTargetDesktopBtn" onclick="setLayoutTarget('desktop')">PC / Desktop</button>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="layoutBtnHeight">Button Height (px)</label>
+            <input type="number" id="layoutBtnHeight" min="28" max="72" required />
+          </div>
+          <div class="field">
+            <label for="layoutImgHeight">Image Height (px)</label>
+            <input type="number" id="layoutImgHeight" min="16" max="64" required />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="layoutMaxWidth">Max Width (px)</label>
+            <input type="number" id="layoutMaxWidth" min="50" max="320" required />
+          </div>
+          <div class="field">
+            <label for="layoutRadius">Radius (px)</label>
+            <input type="number" id="layoutRadius" min="0" max="24" required />
+          </div>
+        </div>
+
+        <button class="btn btn-primary" type="submit" id="savePacksLayoutBtn">Save to Firebase (All Users)</button>
+        <div class="feedback" id="packsLayoutFeedback"></div>
+      </form>
+    </div>
+  </div>
 
   <div class="modal-backdrop" id="packModalBackdrop" onclick="closeBackdrop(event, 'packModalBackdrop')">
     <div class="modal">
@@ -879,6 +924,7 @@
         <button class="btn btn-primary" type="button" onclick="openPendingListModal()">Pending Macros</button>
         <button class="btn" type="button" id="toggleEditModeBtn" onclick="toggleEditMode()">Edit Mode</button>
         <button class="btn" type="button" onclick="closeModalById('adminOptionsBackdrop'); openMacroPacksPhotoModal();">Edit Macro Packs Photo</button>
+        <button class="btn" type="button" onclick="closeModalById('adminOptionsBackdrop'); openPacksLayoutModal();">Edit Packs Button Layout</button>
         <button class="btn btn-discord" type="button" onclick="closeModalById('adminOptionsBackdrop'); openDiscordLinkModal();">Edit Discord Link</button>
         <button class="btn" type="button" style="border-color:var(--error);color:var(--error);" onclick="logoutAdmin()">Lock Admin Session</button>
       </div>
@@ -950,9 +996,15 @@
     const MACROS_DB_URL = PUBLIC_DB_URL;
     const MOD_ASSETS_DB_URL = PUBLIC_DB_URL;
     const MACRO_PACKS_BTN_PATH = "mod_assets/ui/macro_packs_button.json";
+    const BUTTON_STYLE_PATH = "mod_assets/ui/button_style.json";
     const DOWNLOADS_DB_URL = "https://ilmw-extras-default-rtdb.firebaseio.com";
     const WEBHOOK_PROXY_URL = "https://gdmacroweb.geometrygamer720z.workers.dev";
     const MAX_PACK_ITEMS = 75;
+
+    const DEFAULT_BUTTON_STYLE = {
+      mobile: { btnHeight: 40, imgHeight: 32, maxWidth: 132, radius: 0, paddingX: 0 },
+      desktop: { btnHeight: 42, imgHeight: 34, maxWidth: 165, radius: 0, paddingX: 0 }
+    };
 
     const firebaseConfig = {
       apiKey: FIREBASE_WEB_API_KEY,
@@ -1028,8 +1080,10 @@
     let modLinks = {};
     let modImages = {};
     let macroPacksButtonImage = "";
+    let buttonStyleConfig = structuredClone(DEFAULT_BUTTON_STYLE);
+    let layoutEditorTarget = "mobile";
     let activeModKey = null;
-    let imageModalTarget = "mod"; // "mod" | "packs_button"
+    let imageModalTarget = "mod";
     let modImageMode = "link";
     let allMacros = [];
     let macroPacks = [];
@@ -1108,6 +1162,36 @@
       toastTimer = setTimeout(() => { miniToast.classList.remove("visible"); }, durationMs);
     }
 
+    function clampNum(val, min, max, fallback) {
+      const n = Number(val);
+      if (!Number.isFinite(n)) return fallback;
+      return Math.max(min, Math.min(max, Math.round(n)));
+    }
+
+    function normalizeStylePreset(raw, fallback) {
+      return {
+        btnHeight: clampNum(raw?.btnHeight, 28, 72, fallback.btnHeight),
+        imgHeight: clampNum(raw?.imgHeight, 16, 64, fallback.imgHeight),
+        maxWidth: clampNum(raw?.maxWidth, 50, 320, fallback.maxWidth),
+        radius: clampNum(raw?.radius, 0, 24, fallback.radius),
+        paddingX: clampNum(raw?.paddingX, 0, 24, fallback.paddingX)
+      };
+    }
+
+    function isMobileViewport() {
+      return window.matchMedia("(max-width: 640px)").matches;
+    }
+
+    function applyButtonStyleConfig() {
+      const preset = isMobileViewport() ? buttonStyleConfig.mobile : buttonStyleConfig.desktop;
+      const root = document.documentElement;
+      root.style.setProperty("--packs-btn-h", `${preset.btnHeight}px`);
+      root.style.setProperty("--packs-img-h", `${preset.imgHeight}px`);
+      root.style.setProperty("--packs-btn-max-w", `${preset.maxWidth}px`);
+      root.style.setProperty("--packs-radius", `${preset.radius}px`);
+      root.style.setProperty("--packs-pad-x", `${preset.paddingX}px`);
+    }
+
     function getRemainingCooldownMs() {
       const raw = Number(localStorage.getItem(SUBMIT_COOLDOWN_KEY) || "0");
       if (!Number.isFinite(raw) || raw <= 0) return 0;
@@ -1138,8 +1222,10 @@
         editingPackId = null;
         closeModalById("packModalBackdrop");
         closeModalById("addMacroToPackBackdrop");
+        closeModalById("packsLayoutBackdrop");
       }
       if (toggleEditModeBtn) toggleEditModeBtn.textContent = editModeEnabled ? "Exit Edit Mode" : "Edit Mode";
+      applyButtonStyleConfig();
       renderPacksButtonImage();
       renderModBanner();
       renderCurrentView();
@@ -1149,11 +1235,16 @@
       const src = normalizeImageSource(macroPacksButtonImage);
       if (src) {
         packsBtnImg.src = src;
+        packsBtnImg.onload = () => {
+          packsChipBtn.classList.add("has-image");
+        };
         packsBtnImg.onerror = () => {
           packsBtnImg.removeAttribute("src");
           packsChipBtn.classList.remove("has-image");
         };
-        packsChipBtn.classList.add("has-image");
+        if (packsBtnImg.complete && packsBtnImg.naturalWidth > 0) {
+          packsChipBtn.classList.add("has-image");
+        }
       } else {
         packsBtnImg.removeAttribute("src");
         packsChipBtn.classList.remove("has-image");
@@ -1162,21 +1253,99 @@
 
     async function loadPublicModConfig() {
       try {
-        const [linksRes, imagesRes, packsBtnRes] = await Promise.all([
+        const [linksRes, imagesRes, packsBtnRes, styleRes] = await Promise.all([
           fetch(`${MOD_ASSETS_DB_URL}/mod_assets/links.json`).catch(() => null),
           fetch(`${MOD_ASSETS_DB_URL}/mod_assets/images.json`).catch(() => null),
-          fetch(`${MOD_ASSETS_DB_URL}/${MACRO_PACKS_BTN_PATH}`).catch(() => null)
+          fetch(`${MOD_ASSETS_DB_URL}/${MACRO_PACKS_BTN_PATH}`).catch(() => null),
+          fetch(`${MOD_ASSETS_DB_URL}/${BUTTON_STYLE_PATH}`).catch(() => null)
         ]);
         modLinks = linksRes?.ok ? ((await linksRes.json()) || {}) : {};
         modImages = imagesRes?.ok ? ((await imagesRes.json()) || {}) : {};
         const packsBtnRaw = packsBtnRes?.ok ? (await packsBtnRes.json()) : "";
         macroPacksButtonImage = typeof packsBtnRaw === "string" ? packsBtnRaw.trim() : "";
+
+        const styleRaw = styleRes?.ok ? (await styleRes.json()) : null;
+        buttonStyleConfig = {
+          mobile: normalizeStylePreset(styleRaw?.mobile, DEFAULT_BUTTON_STYLE.mobile),
+          desktop: normalizeStylePreset(styleRaw?.desktop, DEFAULT_BUTTON_STYLE.desktop)
+        };
+
+        applyButtonStyleConfig();
         renderPacksButtonImage();
         renderModBanner();
       } catch (err) {
         console.error(err);
       }
     }
+
+    function setLayoutTarget(target) {
+      if (!requireAdmin()) return;
+      layoutEditorTarget = target === "desktop" ? "desktop" : "mobile";
+      document.getElementById("layoutTargetMobileBtn").classList.toggle("active", layoutEditorTarget === "mobile");
+      document.getElementById("layoutTargetDesktopBtn").classList.toggle("active", layoutEditorTarget === "desktop");
+
+      const preset = buttonStyleConfig[layoutEditorTarget] || DEFAULT_BUTTON_STYLE[layoutEditorTarget];
+      document.getElementById("layoutBtnHeight").value = preset.btnHeight;
+      document.getElementById("layoutImgHeight").value = preset.imgHeight;
+      document.getElementById("layoutMaxWidth").value = preset.maxWidth;
+      document.getElementById("layoutRadius").value = preset.radius;
+    }
+
+    function openPacksLayoutModal() {
+      if (!requireAdmin()) return;
+      const fb = document.getElementById("packsLayoutFeedback");
+      fb.className = "feedback";
+      fb.textContent = "";
+      setLayoutTarget(isMobileViewport() ? "mobile" : "desktop");
+      document.getElementById("packsLayoutBackdrop").classList.add("open");
+    }
+
+    document.getElementById("packsLayoutForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!requireAdmin()) return;
+
+      const fb = document.getElementById("packsLayoutFeedback");
+      const btn = document.getElementById("savePacksLayoutBtn");
+
+      const currentPreset = buttonStyleConfig[layoutEditorTarget] || DEFAULT_BUTTON_STYLE[layoutEditorTarget];
+      const nextPreset = normalizeStylePreset({
+        btnHeight: document.getElementById("layoutBtnHeight").value,
+        imgHeight: document.getElementById("layoutImgHeight").value,
+        maxWidth: document.getElementById("layoutMaxWidth").value,
+        radius: document.getElementById("layoutRadius").value,
+        paddingX: currentPreset.paddingX
+      }, DEFAULT_BUTTON_STYLE[layoutEditorTarget]);
+
+      const nextConfig = {
+        mobile: layoutEditorTarget === "mobile" ? nextPreset : buttonStyleConfig.mobile,
+        desktop: layoutEditorTarget === "desktop" ? nextPreset : buttonStyleConfig.desktop
+      };
+
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+      try {
+        const endpoint = await dbUrl(MOD_ASSETS_DB_URL, BUTTON_STYLE_PATH);
+        const res = await fetch(endpoint, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(nextConfig)
+        });
+        if (!res.ok) throw new Error(`Firebase error HTTP ${res.status}`);
+
+        buttonStyleConfig = nextConfig;
+        applyButtonStyleConfig();
+        fb.className = "feedback ok";
+        fb.textContent = `Saved ${layoutEditorTarget === "mobile" ? "Android/Mobile" : "PC/Desktop"} layout to Firebase.`;
+        setTimeout(() => closeModalById("packsLayoutBackdrop"), 700);
+      } catch (err) {
+        console.error(err);
+        fb.className = "feedback err";
+        fb.textContent = err?.message || "Failed to save layout to Firebase.";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Save to Firebase (All Users)";
+      }
+    });
 
     async function loadAdminSettings() {
       if (!isAdmin()) {
@@ -2763,6 +2932,8 @@
       openPendingListModal,
       toggleEditMode,
       openMacroPacksPhotoModal,
+      openPacksLayoutModal,
+      setLayoutTarget,
       openDiscordLinkModal,
       logoutAdmin,
       closeModalById,
@@ -2809,6 +2980,7 @@
     });
 
     searchInput.addEventListener("input", renderMacros);
+    window.matchMedia("(max-width: 640px)").addEventListener("change", applyButtonStyleConfig);
 
     onAuthStateChanged(auth, async (user) => {
       currentUser = user && user.uid === ADMIN_UID ? user : null;
