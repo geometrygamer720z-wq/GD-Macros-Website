@@ -32,12 +32,8 @@
       --warn: #f59e0b;
       --radius: 14px;
 
-      /* Macro Packs button layout variables (synced from Firebase) */
-      --packs-btn-h: 40px;
-      --packs-btn-max-w: 150px;
-      --packs-img-h: 28px;
-      --packs-radius: 0px;
-      --packs-pad-x: 0px;
+      /* Macro Packs button scale variable (synced from Firebase) */
+      --packs-scale: 1;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -78,16 +74,15 @@
       display: none;
       align-items: center;
       justify-content: center;
-      height: var(--packs-btn-h);
-      max-width: var(--packs-btn-max-w);
-      padding: 0 var(--packs-pad-x);
+      padding: 0;
       border: none;
-      border-radius: var(--packs-radius);
+      border-radius: 0;
       background: transparent;
       box-shadow: none;
       cursor: pointer;
       transition: transform 0.16s ease, opacity 0.16s ease;
-      overflow: hidden;
+      overflow: visible;
+      flex-shrink: 0;
     }
     .btn-packs-img.has-image {
       display: inline-flex;
@@ -96,7 +91,7 @@
       background: transparent;
       border: none;
       box-shadow: none;
-      transform: translateY(-1px);
+      filter: brightness(1.06);
     }
     .btn-packs-img.active {
       background: transparent;
@@ -105,14 +100,43 @@
       opacity: 0.92;
     }
     .btn-packs-img img {
-      height: var(--packs-img-h);
+      height: calc(36px * var(--packs-scale));
       width: auto;
-      max-width: 100%;
+      max-width: calc(160px * var(--packs-scale));
       object-fit: contain;
       display: block;
       border: none;
       background: transparent;
       box-shadow: none;
+    }
+
+    .packs-preview-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 112px;
+      padding: 18px;
+      border-radius: 12px;
+      border: 1px dashed var(--border);
+      background:
+        linear-gradient(90deg, rgba(24, 27, 31, 0.96) 0%, rgba(44, 49, 56, 0.92) 55%, rgba(24, 27, 31, 0.96) 100%);
+      overflow: hidden;
+    }
+    .packs-preview-img {
+      height: calc(36px * var(--preview-scale, 1));
+      width: auto;
+      max-width: calc(160px * var(--preview-scale, 1));
+      object-fit: contain;
+      display: none;
+      border: none;
+      background: transparent;
+    }
+    .packs-preview-img.ready {
+      display: block;
+    }
+    .packs-preview-empty {
+      font-size: 12px;
+      color: var(--muted);
     }
 
     .btn {
@@ -509,11 +533,11 @@
     <span>Submit Macro</span>
   </button>
 
-  <!-- Admin-only: Edit Packs Button Layout for Android & PC -->
+  <!-- Admin-only: Edit Packs Button Size (X & Y) with Live Preview -->
   <div class="modal-backdrop" id="packsLayoutBackdrop" onclick="closeBackdrop(event, 'packsLayoutBackdrop')">
     <div class="modal center">
       <div class="modal-header">
-        <h3>Edit Packs Button Layout</h3>
+        <h3>Edit Packs Button Size</h3>
         <button class="close-btn" type="button" onclick="closeModalById('packsLayoutBackdrop')" aria-label="Close">&times;</button>
       </div>
       <form class="form-grid" id="packsLayoutForm">
@@ -522,25 +546,16 @@
           <button type="button" class="mode-btn" id="layoutTargetDesktopBtn" onclick="setLayoutTarget('desktop')">PC / Desktop</button>
         </div>
 
-        <div class="form-row">
-          <div class="field">
-            <label for="layoutBtnHeight">Button Height (px)</label>
-            <input type="number" id="layoutBtnHeight" min="28" max="72" required />
-          </div>
-          <div class="field">
-            <label for="layoutImgHeight">Image Height (px)</label>
-            <input type="number" id="layoutImgHeight" min="16" max="64" required />
-          </div>
+        <div class="field">
+          <label for="layoutSizeInput">Tamaño (X y Y, %)</label>
+          <input type="number" id="layoutSizeInput" min="50" max="220" step="1" required placeholder="120" oninput="updatePacksLayoutPreview()" />
         </div>
 
-        <div class="form-row">
-          <div class="field">
-            <label for="layoutMaxWidth">Max Width (px)</label>
-            <input type="number" id="layoutMaxWidth" min="50" max="320" required />
-          </div>
-          <div class="field">
-            <label for="layoutRadius">Radius (px)</label>
-            <input type="number" id="layoutRadius" min="0" max="24" required />
+        <div class="field">
+          <label>Preview</label>
+          <div class="packs-preview-box" id="packsPreviewBox">
+            <img class="packs-preview-img" id="packsPreviewImg" alt="Preview" referrerpolicy="no-referrer" />
+            <span class="packs-preview-empty" id="packsPreviewEmpty">Sin imagen cargada</span>
           </div>
         </div>
 
@@ -924,7 +939,7 @@
         <button class="btn btn-primary" type="button" onclick="openPendingListModal()">Pending Macros</button>
         <button class="btn" type="button" id="toggleEditModeBtn" onclick="toggleEditMode()">Edit Mode</button>
         <button class="btn" type="button" onclick="closeModalById('adminOptionsBackdrop'); openMacroPacksPhotoModal();">Edit Macro Packs Photo</button>
-        <button class="btn" type="button" onclick="closeModalById('adminOptionsBackdrop'); openPacksLayoutModal();">Edit Packs Button Layout</button>
+        <button class="btn" type="button" onclick="closeModalById('adminOptionsBackdrop'); openPacksLayoutModal();">Edit Packs Button Size</button>
         <button class="btn btn-discord" type="button" onclick="closeModalById('adminOptionsBackdrop'); openDiscordLinkModal();">Edit Discord Link</button>
         <button class="btn" type="button" style="border-color:var(--error);color:var(--error);" onclick="logoutAdmin()">Lock Admin Session</button>
       </div>
@@ -1002,8 +1017,8 @@
     const MAX_PACK_ITEMS = 75;
 
     const DEFAULT_BUTTON_STYLE = {
-      mobile: { btnHeight: 40, imgHeight: 32, maxWidth: 132, radius: 0, paddingX: 0 },
-      desktop: { btnHeight: 42, imgHeight: 34, maxWidth: 165, radius: 0, paddingX: 0 }
+      mobile: { size: 100 },
+      desktop: { size: 110 }
     };
 
     const firebaseConfig = {
@@ -1126,6 +1141,9 @@
     const fabSubmitBtn = document.getElementById("fabSubmitBtn");
     const packsChipBtn = document.getElementById("packsChipBtn");
     const packsBtnImg = document.getElementById("packsBtnImg");
+    const packsPreviewBox = document.getElementById("packsPreviewBox");
+    const packsPreviewImg = document.getElementById("packsPreviewImg");
+    const packsPreviewEmpty = document.getElementById("packsPreviewEmpty");
 
     function isAdmin() {
       return Boolean(currentUser && currentUser.uid === ADMIN_UID);
@@ -1169,13 +1187,17 @@
     }
 
     function normalizeStylePreset(raw, fallback) {
-      return {
-        btnHeight: clampNum(raw?.btnHeight, 28, 72, fallback.btnHeight),
-        imgHeight: clampNum(raw?.imgHeight, 16, 64, fallback.imgHeight),
-        maxWidth: clampNum(raw?.maxWidth, 50, 320, fallback.maxWidth),
-        radius: clampNum(raw?.radius, 0, 24, fallback.radius),
-        paddingX: clampNum(raw?.paddingX, 0, 24, fallback.paddingX)
-      };
+      if (typeof raw === "number" || typeof raw === "string") {
+        return { size: clampNum(raw, 50, 220, fallback.size) };
+      }
+      if (raw && Number.isFinite(Number(raw.size))) {
+        return { size: clampNum(raw.size, 50, 220, fallback.size) };
+      }
+      if (raw && Number.isFinite(Number(raw.imgHeight))) {
+        const inferred = Math.round((Number(raw.imgHeight) / 36) * 100);
+        return { size: clampNum(inferred, 50, 220, fallback.size) };
+      }
+      return { size: fallback.size };
     }
 
     function isMobileViewport() {
@@ -1184,12 +1206,25 @@
 
     function applyButtonStyleConfig() {
       const preset = isMobileViewport() ? buttonStyleConfig.mobile : buttonStyleConfig.desktop;
-      const root = document.documentElement;
-      root.style.setProperty("--packs-btn-h", `${preset.btnHeight}px`);
-      root.style.setProperty("--packs-img-h", `${preset.imgHeight}px`);
-      root.style.setProperty("--packs-btn-max-w", `${preset.maxWidth}px`);
-      root.style.setProperty("--packs-radius", `${preset.radius}px`);
-      root.style.setProperty("--packs-pad-x", `${preset.paddingX}px`);
+      const scale = clampNum(preset?.size, 50, 220, 100) / 100;
+      document.documentElement.style.setProperty("--packs-scale", String(scale));
+    }
+
+    function updatePacksLayoutPreview() {
+      const rawSize = document.getElementById("layoutSizeInput")?.value;
+      const scale = clampNum(rawSize, 50, 220, 100) / 100;
+      packsPreviewBox.style.setProperty("--preview-scale", String(scale));
+
+      const src = normalizeImageSource(macroPacksButtonImage);
+      if (src) {
+        packsPreviewImg.src = src;
+        packsPreviewImg.classList.add("ready");
+        packsPreviewEmpty.style.display = "none";
+      } else {
+        packsPreviewImg.removeAttribute("src");
+        packsPreviewImg.classList.remove("ready");
+        packsPreviewEmpty.style.display = "inline";
+      }
     }
 
     function getRemainingCooldownMs() {
@@ -1237,10 +1272,12 @@
         packsBtnImg.src = src;
         packsBtnImg.onload = () => {
           packsChipBtn.classList.add("has-image");
+          updatePacksLayoutPreview();
         };
         packsBtnImg.onerror = () => {
           packsBtnImg.removeAttribute("src");
           packsChipBtn.classList.remove("has-image");
+          updatePacksLayoutPreview();
         };
         if (packsBtnImg.complete && packsBtnImg.naturalWidth > 0) {
           packsChipBtn.classList.add("has-image");
@@ -1249,6 +1286,7 @@
         packsBtnImg.removeAttribute("src");
         packsChipBtn.classList.remove("has-image");
       }
+      updatePacksLayoutPreview();
     }
 
     async function loadPublicModConfig() {
@@ -1285,10 +1323,8 @@
       document.getElementById("layoutTargetDesktopBtn").classList.toggle("active", layoutEditorTarget === "desktop");
 
       const preset = buttonStyleConfig[layoutEditorTarget] || DEFAULT_BUTTON_STYLE[layoutEditorTarget];
-      document.getElementById("layoutBtnHeight").value = preset.btnHeight;
-      document.getElementById("layoutImgHeight").value = preset.imgHeight;
-      document.getElementById("layoutMaxWidth").value = preset.maxWidth;
-      document.getElementById("layoutRadius").value = preset.radius;
+      document.getElementById("layoutSizeInput").value = preset.size;
+      updatePacksLayoutPreview();
     }
 
     function openPacksLayoutModal() {
@@ -1307,14 +1343,10 @@
       const fb = document.getElementById("packsLayoutFeedback");
       const btn = document.getElementById("savePacksLayoutBtn");
 
-      const currentPreset = buttonStyleConfig[layoutEditorTarget] || DEFAULT_BUTTON_STYLE[layoutEditorTarget];
-      const nextPreset = normalizeStylePreset({
-        btnHeight: document.getElementById("layoutBtnHeight").value,
-        imgHeight: document.getElementById("layoutImgHeight").value,
-        maxWidth: document.getElementById("layoutMaxWidth").value,
-        radius: document.getElementById("layoutRadius").value,
-        paddingX: currentPreset.paddingX
-      }, DEFAULT_BUTTON_STYLE[layoutEditorTarget]);
+      const nextPreset = normalizeStylePreset(
+        { size: document.getElementById("layoutSizeInput").value },
+        DEFAULT_BUTTON_STYLE[layoutEditorTarget]
+      );
 
       const nextConfig = {
         mobile: layoutEditorTarget === "mobile" ? nextPreset : buttonStyleConfig.mobile,
@@ -1335,12 +1367,12 @@
         buttonStyleConfig = nextConfig;
         applyButtonStyleConfig();
         fb.className = "feedback ok";
-        fb.textContent = `Saved ${layoutEditorTarget === "mobile" ? "Android/Mobile" : "PC/Desktop"} layout to Firebase.`;
+        fb.textContent = `Saved ${layoutEditorTarget === "mobile" ? "Android/Mobile" : "PC/Desktop"} size (${nextPreset.size}%) to Firebase.`;
         setTimeout(() => closeModalById("packsLayoutBackdrop"), 700);
       } catch (err) {
         console.error(err);
         fb.className = "feedback err";
-        fb.textContent = err?.message || "Failed to save layout to Firebase.";
+        fb.textContent = err?.message || "Failed to save size to Firebase.";
       } finally {
         btn.disabled = false;
         btn.textContent = "Save to Firebase (All Users)";
@@ -2934,6 +2966,7 @@
       openMacroPacksPhotoModal,
       openPacksLayoutModal,
       setLayoutTarget,
+      updatePacksLayoutPreview,
       openDiscordLinkModal,
       logoutAdmin,
       closeModalById,
