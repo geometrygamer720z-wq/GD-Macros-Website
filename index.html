@@ -442,7 +442,7 @@
         </div>
 
         <div class="cookie-notice">
-          Cookies are required to keep your account signed in.
+          Token storage in browser is used to keep your Discord account signed in across tabs.
         </div>
 
         <a
@@ -937,6 +937,7 @@
     const DOWNLOADS_DB_URL = "https://ilmw-extras-default-rtdb.firebaseio.com";
     const WEBHOOK_PROXY_URL = "https://gdmacroweb.geometrygamer720z.workers.dev";
     const AUTH_WORKER_URL = "https://gdmacroweb-auth.geometrygamer720z.workers.dev";
+    const DISCORD_TOKEN_KEY = "gd_auth_token";
     const MAX_PACK_ITEMS = 75;
 
     const DEFAULT_BUTTON_STYLE = {
@@ -1104,9 +1105,28 @@
       toastTimer = setTimeout(() => { miniToast.classList.remove("visible"); }, durationMs);
     }
 
+    function consumeDiscordTokenFromHash() {
+      const hash = window.location.hash || "";
+      if (!hash.startsWith("#")) return;
+      const params = new URLSearchParams(hash.slice(1));
+      const token = params.get("auth_token");
+      if (token) {
+        localStorage.setItem(DISCORD_TOKEN_KEY, token);
+        history.replaceState(null, "", window.location.pathname + window.location.search);
+      }
+    }
+
+    function getDiscordAuthHeaders() {
+      const token = localStorage.getItem(DISCORD_TOKEN_KEY);
+      return token ? { Authorization: `Bearer ${token}` } : {};
+    }
+
     async function checkDiscordSession() {
+      consumeDiscordTokenFromHash();
+      const token = localStorage.getItem(DISCORD_TOKEN_KEY);
       try {
         const res = await fetch(`${AUTH_WORKER_URL}/auth/me`, {
+          headers: getDiscordAuthHeaders(),
           credentials: "include"
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1115,6 +1135,7 @@
         if (data?.loggedIn && user?.id) {
           discordSessionUser = user;
         } else {
+          if (token) localStorage.removeItem(DISCORD_TOKEN_KEY);
           discordSessionUser = null;
         }
       } catch (_) {
@@ -1127,9 +1148,11 @@
       try {
         await fetch(`${AUTH_WORKER_URL}/auth/logout`, {
           method: "POST",
+          headers: getDiscordAuthHeaders(),
           credentials: "include"
         });
       } catch (_) {}
+      localStorage.removeItem(DISCORD_TOKEN_KEY);
       discordSessionUser = null;
       renderMenuModalContent();
       showMiniToast("Discord session logged out.", 2500);
