@@ -271,6 +271,8 @@
     .format-tag { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 6px; background: var(--bg); border: 1px solid var(--border); color: var(--text); white-space: nowrap; }
     .meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--muted); }
     .meta span { background: var(--bg); padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); font-family: 'JetBrains Mono', monospace; }
+    .meta span.id-copy-trigger, .id-copy-trigger { cursor: pointer; transition: border-color 0.15s ease, color 0.15s ease; }
+    .meta span.id-copy-trigger:hover, .id-copy-trigger:hover { border-color: #ffffff; color: #ffffff; }
     .card-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border); flex-wrap: wrap; }
     .uploader { font-size: 12px; color: var(--muted); }
     .card-actions { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -707,7 +709,12 @@
         </div>
         <div class="field">
           <label for="gdVersion">GD Version</label>
-          <input type="text" id="gdVersion" name="gdVersion" required placeholder="e.g. 2.2" />
+          <select id="gdVersion" name="gdVersion" required>
+            <option value="" selected disabled>Unselected</option>
+            <option value="-2.1">-2.1</option>
+            <option value="2.1">2.1</option>
+            <option value="2.2">2.2</option>
+          </select>
         </div>
         <div class="field">
           <label for="imageUrl">Image Link</label>
@@ -800,7 +807,12 @@
         <div class="form-row">
           <div class="field">
             <label for="editGdVersion">GD Version</label>
-            <input type="text" id="editGdVersion" name="editGdVersion" required />
+            <select id="editGdVersion" name="editGdVersion" required>
+              <option value="" disabled>Unselected</option>
+              <option value="-2.1">-2.1</option>
+              <option value="2.1">2.1</option>
+              <option value="2.2">2.2</option>
+            </select>
           </div>
           <div class="field">
             <label for="editDownloads">Downloads</label>
@@ -906,6 +918,17 @@
       <div class="confirm-actions">
         <button class="btn" type="button" onclick="closeModalById('confirmReviewBackdrop')">Cancel</button>
         <button class="btn btn-primary" id="confirmActionBtn" type="button">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop top-layer" id="copyIdConfirmBackdrop" onclick="closeBackdrop(event, 'copyIdConfirmBackdrop')">
+    <div class="modal center">
+      <h3>Do you want to copy this ID?</h3>
+      <p id="copyIdValueText" style="color:var(--muted);font-size:14px;margin-top:8px;font-family:'JetBrains Mono',monospace;"></p>
+      <div class="confirm-actions">
+        <button class="btn" type="button" onclick="closeModalById('copyIdConfirmBackdrop')">No</button>
+        <button class="btn btn-primary" id="confirmCopyIdBtn" type="button" onclick="confirmCopyLevelId()">Yes</button>
       </div>
     </div>
   </div>
@@ -2297,7 +2320,7 @@
                   </div>
                 </div>
                 <div class="meta" style="margin-top: 14px;">
-                  <span>ID: ${escapeHtml(m.levelId)}</span>
+                  <span class="id-copy-trigger" role="button" tabindex="0" title="Click to copy ID" data-copy-id="${escapeHtml(m.levelId)}" onclick="askCopyLevelId(this.dataset.copyId)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();askCopyLevelId(this.dataset.copyId);}">ID: ${escapeHtml(m.levelId)}</span>
                   <span>${escapeHtml(m.status)}</span>
                   <span>GD ${escapeHtml(m.version)}</span>
                   <span>Downloads: ${Number(m.downloads || 0)}</span>
@@ -2668,7 +2691,7 @@
                 <span class="format-tag">${escapeHtml(m.bot)}</span>
               </div>
               <div class="meta" style="margin-top: 14px;">
-                <span>ID: ${escapeHtml(m.levelId)}</span>
+                <span class="id-copy-trigger" role="button" tabindex="0" title="Click to copy ID" data-copy-id="${escapeHtml(m.levelId)}" onclick="askCopyLevelId(this.dataset.copyId)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();askCopyLevelId(this.dataset.copyId);}">ID: ${escapeHtml(m.levelId)}</span>
                 <span>${escapeHtml(m.status)}</span>
                 <span>GD ${escapeHtml(m.version)}</span>
                 <span>Downloads: ${Number(m.downloads || 0)}</span>
@@ -2705,7 +2728,9 @@
       document.getElementById("editUploaderName").value = macro.uploader;
       document.getElementById("editBotName").value = macro.bot;
       document.getElementById("editMacroStatus").value = normalizeStatus(macro.status) || "Possible";
-      document.getElementById("editGdVersion").value = macro.version;
+      const editVerSelect = document.getElementById("editGdVersion");
+      const verVal = String(macro.version || "").trim();
+      editVerSelect.value = ["-2.1", "2.1", "2.2"].includes(verVal) ? verVal : "";
       document.getElementById("editDownloads").value = Number(macro.downloads) || 0;
       document.getElementById("editImageUrl").value = macro.imageUrl;
       document.getElementById("editDownloadUrl").value = macro.url;
@@ -2738,6 +2763,12 @@
         cbs: document.getElementById("editUsesCbs").checked,
         createdAt: editingMacro.createdAt || Date.now()
       };
+
+      if (!updatedPayload.name || !updatedPayload.levelId || !updatedPayload.bot || !updatedPayload.status || !updatedPayload.version || !updatedPayload.imageUrl || !updatedPayload.url) {
+        feedback.className = "feedback err";
+        feedback.textContent = "Please complete all required fields with valid URLs.";
+        return;
+      }
 
       btn.disabled = true;
       btn.textContent = "Saving...";
@@ -2833,7 +2864,7 @@
         createdAt: Date.now()
       };
 
-      if (!macro.name || !macro.levelId || !macro.bot || !macro.status || !macro.imageUrl || !macro.url) {
+      if (!macro.name || !macro.levelId || !macro.creator || !macro.macroCreator || !macro.uploader || !macro.bot || !macro.status || !macro.version || !macro.imageUrl || !macro.url) {
         feedback.className = "feedback err";
         feedback.textContent = "Please complete all required fields with valid URLs.";
         return;
@@ -2906,7 +2937,7 @@
       img.src = macro.imageUrl;
       img.onerror = () => { img.onerror = null; img.src = DEFAULT_THUMB; };
       document.getElementById("detailRows").innerHTML = `
-        <div><strong>ID:</strong> ${escapeHtml(macro.levelId)}</div>
+        <div class="id-copy-trigger" role="button" tabindex="0" title="Click to copy ID" data-copy-id="${escapeHtml(macro.levelId)}" onclick="askCopyLevelId(this.dataset.copyId)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();askCopyLevelId(this.dataset.copyId);}"><strong>ID:</strong> ${escapeHtml(macro.levelId)}</div>
         <div><strong>Level Creator:</strong> ${escapeHtml(macro.creator)}</div>
         <div><strong>Macro Creator:</strong> ${escapeHtml(macro.macroCreator)}</div>
         <div><strong>Format:</strong> ${escapeHtml(macro.bot)}</div>
@@ -2993,6 +3024,46 @@
       }
     }
 
+    let pendingCopyId = "";
+
+    function askCopyLevelId(levelId) {
+      const cleanId = String(levelId || "").trim();
+      if (!cleanId || cleanId === "N/A") {
+        showMiniToast("This level does not have a valid ID to copy.", 2500);
+        return;
+      }
+      pendingCopyId = cleanId;
+      document.getElementById("copyIdValueText").textContent = `ID: ${cleanId}`;
+      document.getElementById("copyIdConfirmBackdrop").classList.add("open");
+    }
+
+    async function confirmCopyLevelId() {
+      const value = pendingCopyId;
+      closeModalById("copyIdConfirmBackdrop");
+      if (!value) return;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(value);
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = value;
+          ta.style.position = "fixed";
+          ta.style.left = "-9999px";
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+        }
+        showMiniToast(`ID ${value} copied to clipboard.`, 2600);
+      } catch (err) {
+        console.error(err);
+        showMiniToast("Could not copy the ID.", 2600);
+      } finally {
+        pendingCopyId = "";
+      }
+    }
+
     function openInfoModal(title, message) {
       document.getElementById("modalTitle").textContent = title;
       document.getElementById("modalText").textContent = message;
@@ -3018,6 +3089,8 @@
       logoutAdmin,
       closeModalById,
       closeBackdrop,
+      askCopyLevelId,
+      confirmCopyLevelId,
       triggerMacroDownload,
       openReportMacroModal,
       openEditMacroModal,
@@ -3061,6 +3134,12 @@
     });
 
     searchInput.addEventListener("input", renderMacros);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        document.querySelectorAll(".modal-backdrop.open").forEach((el) => el.classList.remove("open"));
+        pendingCopyId = "";
+      }
+    });
     window.matchMedia("(max-width: 640px)").addEventListener("change", applyButtonStyleConfig);
 
     onAuthStateChanged(auth, async (user) => {
