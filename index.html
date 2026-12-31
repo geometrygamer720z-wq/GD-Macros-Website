@@ -247,6 +247,7 @@
     .pack-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 18px; }
     .pack-header-left { display: flex; gap: 14px; align-items: center; min-width: 0; flex: 1; }
     .pack-header-thumb { width: 104px; height: 74px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); flex-shrink: 0; background: var(--bg); }
+    .rank-format-group { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .rank-badge { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 800; padding: 4px 8px; border-radius: 6px; background: var(--bg); border: 1px solid var(--border); color: #ffffff; white-space: nowrap; }
 
     .pack-search-row { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
@@ -1729,19 +1730,49 @@
       }));
     }
 
+    function normalizePackItems(rawItems) {
+      const slots = Array(MAX_PACK_ITEMS).fill(null);
+      if (!rawItems) return slots;
+
+      const entries = Array.isArray(rawItems)
+        ? rawItems.map((val, idx) => [String(idx), val])
+        : (typeof rawItems === "object" ? Object.entries(rawItems) : []);
+
+      for (const [key, val] of entries) {
+        if (!val || typeof val !== "object" || !val.macroId) continue;
+        const explicitPos = Number(val.position);
+        const keyIdx = Number(key);
+        let slotIndex = -1;
+        if (Number.isInteger(explicitPos) && explicitPos >= 1 && explicitPos <= MAX_PACK_ITEMS) {
+          slotIndex = explicitPos - 1;
+        } else if (Number.isInteger(keyIdx) && keyIdx >= 0 && keyIdx < MAX_PACK_ITEMS) {
+          slotIndex = keyIdx;
+        }
+        if (slotIndex >= 0) {
+          slots[slotIndex] = {
+            macroId: String(val.macroId),
+            position: slotIndex + 1
+          };
+        }
+      }
+      return slots;
+    }
+
+    function getPackItemCount(items) {
+      if (!Array.isArray(items)) return 0;
+      return items.filter((it) => it && it.macroId).length;
+    }
+
     function mapPacksEntries(data) {
       if (!data || typeof data !== "object") return [];
       return Object.entries(data).map(([id, v]) => {
-        const rawItems = v?.items;
-        const normalizedItems = Array.isArray(rawItems)
-          ? rawItems
-          : (rawItems && typeof rawItems === "object" ? Object.values(rawItems) : []);
+        const normalizedItems = normalizePackItems(v?.items);
         return {
           id,
           name: v?.name || "Untitled Pack",
           description: v?.description || "",
           imageUrl: normalizeHttpUrl(v?.imageUrl) || DEFAULT_THUMB,
-          items: normalizedItems.slice(0, MAX_PACK_ITEMS),
+          items: normalizedItems,
           featured: Boolean(v?.featured),
           createdAt: Number(v?.createdAt) || 0
         };
@@ -2081,7 +2112,7 @@
                 </div>
                 <div class="card-footer">
                   <span class="pack-count-wrap">
-                    <span class="uploader">${p.items.length} / ${MAX_PACK_ITEMS}</span>
+                    <span class="uploader">${getPackItemCount(p.items)} / ${MAX_PACK_ITEMS}</span>
                     ${p.featured ? `<img class="featured-star-icon" src="${FEATURED_STAR_URL}" alt="Featured pack" title="Featured Macro Pack" referrerpolicy="no-referrer" />` : ""}
                   </span>
                   ${admin ? `
@@ -2217,11 +2248,15 @@
           </button>
           <button class="btn" type="button" onclick="openEditPackModal('${escapeHtml(pack.id)}')">Edit Pack</button>
           <button class="btn" type="button" style="border-color:var(--error);color:var(--error);" onclick="confirmDeletePack('${escapeHtml(pack.id)}')">Delete Pack</button>
-          <button class="btn btn-report" type="button" onclick="openAddMacroToPackModal()" ${pack.items.length >= MAX_PACK_ITEMS ? "disabled" : ""}>+ Add Macro</button>
+          <button class="btn btn-report" type="button" onclick="openAddMacroToPackModal()" ${getPackItemCount(pack.items) >= MAX_PACK_ITEMS ? "disabled" : ""}>+ Add Macro</button>
         `;
       }
 
-      const cardsHtml = pack.items.map((item, idx) => {
+      const populatedEntries = pack.items
+        .map((item, idx) => ({ item, idx, rank: Number(item?.position) || (idx + 1) }))
+        .filter((entry) => entry.item && entry.item.macroId);
+
+      const cardsHtml = populatedEntries.map(({ item, idx, rank }, listPos) => {
         const m = findPublishedMacro(item?.macroId);
         if (!m) {
           return `
@@ -2232,15 +2267,20 @@
                     <h3>Missing macro</h3>
                     <div class="creator">ID: ${escapeHtml(item?.macroId || "unknown")}</div>
                   </div>
-                  <span class="rank-badge">#${idx + 1}</span>
+                  <div class="rank-format-group">
+                    <span class="format-tag">Macro</span>
+                    <span class="rank-badge">#${rank}</span>
+                  </div>
                 </div>
                 ${admin ? `<div class="card-footer"><button class="btn" type="button" style="border-color:var(--error);color:var(--error);" onclick="confirmRemovePackItem(${idx})">Remove</button></div>` : ""}
               </div>
             </article>
           `;
         }
-        const canMoveUp = admin && idx > 0;
-        const canMoveDown = admin && idx < pack.items.length - 1;
+        const canMoveUp = admin && listPos > 0;
+        const canMoveDown = admin && listPos < populatedEntries.length - 1;
+        const prevSlotIndex = listPos > 0 ? populatedEntries[listPos - 1].idx : -1;
+        const nextSlotIndex = listPos < populatedEntries.length - 1 ? populatedEntries[listPos + 1].idx : -1;
         return `
           <article class="card">
             <img class="card-thumb" src="${escapeHtml(m.imageUrl)}" alt="${escapeHtml(m.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='${DEFAULT_THUMB}'" />
@@ -2251,7 +2291,10 @@
                     <h3>${escapeHtml(m.name)}</h3>
                     <div class="creator">Level by ${escapeHtml(m.creator)} • Macro by ${escapeHtml(m.macroCreator)}</div>
                   </div>
-                  <span class="rank-badge">#${idx + 1}</span>
+                  <div class="rank-format-group">
+                    <span class="format-tag">${escapeHtml(m.bot)}</span>
+                    <span class="rank-badge">#${rank}</span>
+                  </div>
                 </div>
                 <div class="meta" style="margin-top: 14px;">
                   <span>ID: ${escapeHtml(m.levelId)}</span>
@@ -2263,8 +2306,8 @@
               <div class="card-footer">
                 <span class="uploader">Uploaded by ${escapeHtml(m.uploader)}</span>
                 <div class="card-actions">
-                  ${canMoveUp ? `<button class="btn" type="button" onclick="confirmMovePackItem(${idx}, -1)" style="padding:7px 11px;font-size:13px;" aria-label="Move up">↑</button>` : ""}
-                  ${canMoveDown ? `<button class="btn" type="button" onclick="confirmMovePackItem(${idx}, 1)" style="padding:7px 11px;font-size:13px;" aria-label="Move down">↓</button>` : ""}
+                  ${canMoveUp ? `<button class="btn" type="button" onclick="confirmSwapPackItems(${idx}, ${prevSlotIndex}, 'up')" style="padding:7px 11px;font-size:13px;" aria-label="Move up">↑</button>` : ""}
+                  ${canMoveDown ? `<button class="btn" type="button" onclick="confirmSwapPackItems(${idx}, ${nextSlotIndex}, 'down')" style="padding:7px 11px;font-size:13px;" aria-label="Move down">↓</button>` : ""}
                   ${admin ? `<button class="btn" type="button" style="border-color:var(--error);color:var(--error);padding:7px 11px;font-size:13px;" onclick="confirmRemovePackItem(${idx})">Remove</button>` : ""}
                   ${m.url ? `<button class="btn btn-primary" type="button" onclick="triggerMacroDownload('${escapeHtml(m.id)}')" style="padding:7px 14px;font-size:13px;">Download</button>` : ""}
                 </div>
@@ -2283,7 +2326,7 @@
                 <span>${escapeHtml(pack.name)}</span>
                 ${pack.featured ? `<img class="featured-star-icon" src="${FEATURED_STAR_URL}" alt="Featured pack" title="Featured Macro Pack" referrerpolicy="no-referrer" />` : ""}
               </h3>
-              <p class="creator">${escapeHtml(pack.description || "No description")} • ${pack.items.length} / ${MAX_PACK_ITEMS}</p>
+              <p class="creator">${escapeHtml(pack.description || "No description")} • ${getPackItemCount(pack.items)} / ${MAX_PACK_ITEMS}</p>
             </div>
           </div>
         </div>
@@ -2405,10 +2448,12 @@
       if (!requireAdmin() || !activePackId) return;
       const pack = macroPacks.find((p) => p.id === activePackId);
       if (!pack) return;
+      const count = getPackItemCount(pack.items);
       const fb = document.getElementById("addMacroToPackFeedback");
       fb.className = "feedback";
-      fb.textContent = pack.items.length >= MAX_PACK_ITEMS ? "Limit reached (75/75 macros)." : "";
-      document.getElementById("packPositionInput").value = Math.min(pack.items.length + 1, MAX_PACK_ITEMS);
+      fb.textContent = count >= MAX_PACK_ITEMS ? "Limit reached (75/75 macros)." : "";
+      const highestOccupied = pack.items.reduce((maxPos, it, idx) => (it && it.macroId ? Math.max(maxPos, idx + 1) : maxPos), 0);
+      document.getElementById("packPositionInput").value = Math.min(highestOccupied + 1, MAX_PACK_ITEMS);
       document.getElementById("packMacroSearchInput").value = "";
       renderPackMacroPicker();
       document.getElementById("addMacroToPackBackdrop").classList.add("open");
@@ -2420,8 +2465,8 @@
       if (!pack || !listEl) return;
       const admin = isAdmin();
       const q = (document.getElementById("packMacroSearchInput")?.value || "").trim().toLowerCase();
-      const existingIds = new Set(pack.items.map((it) => it?.macroId));
-      const full = pack.items.length >= MAX_PACK_ITEMS;
+      const existingIds = new Set(pack.items.filter((it) => it && it.macroId).map((it) => it.macroId));
+      const full = getPackItemCount(pack.items) >= MAX_PACK_ITEMS;
 
       const matches = allMacros.filter((m) =>
         m.name.toLowerCase().includes(q) ||
@@ -2456,20 +2501,33 @@
       const pack = macroPacks.find((p) => p.id === activePackId);
       const fb = document.getElementById("addMacroToPackFeedback");
       if (!pack) return;
-      if (pack.items.length >= MAX_PACK_ITEMS) {
+      if (getPackItemCount(pack.items) >= MAX_PACK_ITEMS) {
         fb.className = "feedback err";
         fb.textContent = "Maximum 75 macros per pack.";
         return;
       }
-      if (pack.items.some((it) => it?.macroId === macroId)) {
+      if (pack.items.some((it) => it && it.macroId === macroId)) {
         fb.className = "feedback err";
         fb.textContent = "This macro is already in the pack.";
         return;
       }
 
       const pos = Math.max(1, Math.min(MAX_PACK_ITEMS, Number(document.getElementById("packPositionInput").value) || 1));
-      const nextItems = [...pack.items];
-      nextItems.splice(Math.min(pos - 1, nextItems.length), 0, { macroId });
+      const slotIndex = pos - 1;
+      const nextItems = normalizePackItems(pack.items);
+      if (nextItems[slotIndex] && nextItems[slotIndex].macroId) {
+        fb.className = "feedback err";
+        fb.textContent = `Position #${pos} is already taken.`;
+        return;
+      }
+      nextItems[slotIndex] = { macroId, position: pos };
+
+      const payloadObj = {};
+      nextItems.forEach((it, idx) => {
+        if (it && it.macroId) {
+          payloadObj[String(idx)] = { macroId: it.macroId, position: idx + 1 };
+        }
+      });
 
       packActionBusy = true;
       try {
@@ -2477,12 +2535,12 @@
         const res = await fetch(endpoint, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(nextItems.slice(0, MAX_PACK_ITEMS))
+          body: JSON.stringify(payloadObj)
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         closeModalById("addMacroToPackBackdrop");
         await loadMacros();
-        showMiniToast("Macro added to pack.", 2500);
+        showMiniToast(`Macro added at #${pos}.`, 2500);
       } catch (err) {
         console.error(err);
         fb.className = "feedback err";
@@ -2497,36 +2555,49 @@
       const pack = macroPacks.find((p) => p.id === activePackId);
       if (!pack || !pack.items[index]) return;
       const macro = findPublishedMacro(pack.items[index].macroId);
-      askPackConfirm("Remove Macro", `Remove "${macro?.name || "this macro"}" from "${pack.name}"?`, async () => {
+      askPackConfirm("Remove Macro", `Remove "${macro?.name || "this macro"}" (#${index + 1}) from "${pack.name}"?`, async () => {
         if (!requireAdmin()) return;
-        const nextItems = pack.items.filter((_, i) => i !== index);
+        const nextItems = normalizePackItems(pack.items);
+        nextItems[index] = null;
+        const payloadObj = {};
+        nextItems.forEach((it, idx) => {
+          if (it && it.macroId) {
+            payloadObj[String(idx)] = { macroId: it.macroId, position: idx + 1 };
+          }
+        });
         const endpoint = await dbUrl(MACROS_DB_URL, `macro_packs/${encodeURIComponent(pack.id)}/items.json`);
         const res = await fetch(endpoint, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(nextItems)
+          body: JSON.stringify(payloadObj)
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         await loadMacros();
       });
     }
 
-    function confirmMovePackItem(index, delta) {
+    function confirmSwapPackItems(fromIndex, toIndex, direction) {
       if (!requireAdmin() || !activePackId) return;
       const pack = macroPacks.find((p) => p.id === activePackId);
-      if (!pack) return;
-      const target = index + delta;
-      if (target < 0 || target >= pack.items.length) return;
-      const direction = delta < 0 ? "up" : "down";
-      askPackConfirm("Move Macro", `Move #${index + 1} ${direction} to #${target + 1}?`, async () => {
+      if (!pack || !pack.items[fromIndex] || !pack.items[toIndex]) return;
+      askPackConfirm("Move Macro", `Move #${fromIndex + 1} ${direction} to #${toIndex + 1}?`, async () => {
         if (!requireAdmin()) return;
-        const nextItems = [...pack.items];
-        [nextItems[index], nextItems[target]] = [nextItems[target], nextItems[index]];
+        const nextItems = normalizePackItems(pack.items);
+        const a = nextItems[fromIndex];
+        const b = nextItems[toIndex];
+        nextItems[fromIndex] = b ? { macroId: b.macroId, position: fromIndex + 1 } : null;
+        nextItems[toIndex] = a ? { macroId: a.macroId, position: toIndex + 1 } : null;
+        const payloadObj = {};
+        nextItems.forEach((it, idx) => {
+          if (it && it.macroId) {
+            payloadObj[String(idx)] = { macroId: it.macroId, position: idx + 1 };
+          }
+        });
         const endpoint = await dbUrl(MACROS_DB_URL, `macro_packs/${encodeURIComponent(pack.id)}/items.json`);
         const res = await fetch(endpoint, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(nextItems)
+          body: JSON.stringify(payloadObj)
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         await loadMacros();
@@ -2965,7 +3036,7 @@
       renderPackMacroPicker,
       addMacroToPackAtPosition,
       confirmRemovePackItem,
-      confirmMovePackItem
+      confirmSwapPackItems
     });
 
     document.getElementById("sortBar").addEventListener("click", (e) => {
