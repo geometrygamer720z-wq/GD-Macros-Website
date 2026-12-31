@@ -917,6 +917,19 @@
     </div>
   </div>
 
+  <script>
+    (function consumeAuthTokenEarly() {
+      const hash = window.location.hash || "";
+      if (!hash.startsWith("#")) return;
+      const params = new URLSearchParams(hash.slice(1));
+      const token = params.get("auth_token");
+      if (token) {
+        try { localStorage.setItem("gd_auth_token", token); } catch (_) {}
+        try { history.replaceState(null, "", window.location.pathname + window.location.search); } catch (_) {}
+      }
+    })();
+  </script>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
@@ -944,6 +957,13 @@
       mobile: { size: 100 },
       desktop: { size: 110 }
     };
+
+    function cloneStyleConfig(cfg) {
+      return {
+        mobile: { size: Number(cfg?.mobile?.size) || DEFAULT_BUTTON_STYLE.mobile.size },
+        desktop: { size: Number(cfg?.desktop?.size) || DEFAULT_BUTTON_STYLE.desktop.size }
+      };
+    }
 
     const firebaseConfig = {
       apiKey: FIREBASE_WEB_API_KEY,
@@ -1020,7 +1040,7 @@
     let modLinks = {};
     let modImages = {};
     let macroPacksButtonImage = "";
-    let buttonStyleConfig = structuredClone(DEFAULT_BUTTON_STYLE);
+    let buttonStyleConfig = cloneStyleConfig(DEFAULT_BUTTON_STYLE);
     let layoutEditorTarget = "mobile";
     let activeModKey = null;
     let imageModalTarget = "mod";
@@ -1127,8 +1147,15 @@
       try {
         const res = await fetch(`${AUTH_WORKER_URL}/auth/me`, {
           headers: getDiscordAuthHeaders(),
-          credentials: "include"
+          credentials: "include",
+          cache: "no-store"
         });
+        if (res.status === 401) {
+          if (token) localStorage.removeItem(DISCORD_TOKEN_KEY);
+          discordSessionUser = null;
+          renderMenuModalContent();
+          return;
+        }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         const user = data?.user && typeof data.user === "object" ? data.user : null;
@@ -1140,7 +1167,6 @@
             global_name: data.global_name || null
           };
         } else {
-          if (token) localStorage.removeItem(DISCORD_TOKEN_KEY);
           discordSessionUser = null;
         }
       } catch (_) {
@@ -1154,7 +1180,8 @@
         await fetch(`${AUTH_WORKER_URL}/auth/logout`, {
           method: "POST",
           headers: getDiscordAuthHeaders(),
-          credentials: "include"
+          credentials: "include",
+          cache: "no-store"
         });
       } catch (_) {}
       localStorage.removeItem(DISCORD_TOKEN_KEY);
