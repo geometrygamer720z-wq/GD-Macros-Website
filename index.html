@@ -124,31 +124,10 @@
       width: 40px; height: 40px; border-radius: 10px;
       border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(12, 12, 15, 0.85);
       color: var(--text); font-size: 20px; font-weight: 800; cursor: pointer;
-      display: inline-flex; align-items: center; justify-content: center;
+      display: none; align-items: center; justify-content: center;
     }
+    .admin-menu-btn.visible { display: inline-flex; }
     .admin-menu-btn:hover { background: var(--surface-hover); border-color: #4b5563; }
-
-    .account-box {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      text-align: left;
-    }
-    .account-box strong { display: block; font-size: 14px; margin-bottom: 4px; }
-    .account-box small { display: block; color: var(--muted); font-size: 12px; word-break: break-all; }
-
-    .cookie-notice {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 12px;
-      color: var(--muted);
-      text-align: left;
-    }
-
-    .menu-divider { height: 1px; background: var(--border); margin: 4px 0; }
 
     .hero { padding: 48px 0 32px; text-align: center; }
     .badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: #0c0c0f; border: 1px solid var(--border); color: var(--muted); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 16px; }
@@ -342,7 +321,7 @@
           </svg>
           <span>Discord</span>
         </button>
-        <button class="admin-menu-btn visible" id="adminMenuBtn" type="button" aria-label="Menu" onclick="openMenuModal()">&#8942;</button>
+        <button class="admin-menu-btn" id="adminMenuBtn" type="button" aria-label="Admin Menu" onclick="openAdminMenuModal()">&#8942;</button>
       </div>
     </div>
   </header>
@@ -428,46 +407,20 @@
     <span>Submit Macro</span>
   </button>
 
-  <!-- Account & Admin Menu -->
+  <!-- Admin-only Menu -->
   <div class="modal-backdrop" id="menuOptionsBackdrop" onclick="closeBackdrop(event, 'menuOptionsBackdrop')">
     <div class="modal center">
       <div class="modal-header">
-        <h3 id="menuModalTitle">Account</h3>
+        <h3>Admin Menu</h3>
         <button class="close-btn" type="button" onclick="closeModalById('menuOptionsBackdrop')" aria-label="Close">&times;</button>
       </div>
       <div class="form-grid">
-        <div class="account-box" id="discordAccountBox">
-          <strong id="discordAccountTitle">Checking Discord session...</strong>
-          <small id="discordAccountSub">Connecting to auth worker...</small>
-        </div>
-
-        <div class="cookie-notice">
-          Token storage in browser is used to keep your Discord account signed in across tabs.
-        </div>
-
-        <a
-          class="btn btn-discord"
-          id="discordAuthLoginLink"
-          href="https://gdmacroweb-auth.geometrygamer720z.workers.dev/auth/discord"
-        >
-          Login with Discord
-        </a>
-
-        <button class="btn" id="discordAuthLogoutBtn" type="button" style="display:none;" onclick="logoutDiscordSession()">
-          Log out Discord
-        </button>
-
-        <div id="adminOnlyMenuSection" style="display:none;">
-          <div class="menu-divider" style="margin-bottom:12px;"></div>
-          <div class="form-grid">
-            <button class="btn btn-primary" type="button" onclick="openPendingListModal()">Pending Macros</button>
-            <button class="btn" type="button" id="toggleEditModeBtn" onclick="toggleEditMode()">Edit Mode</button>
-            <button class="btn" type="button" onclick="closeModalById('menuOptionsBackdrop'); openMacroPacksPhotoModal();">Edit Macro Packs Photo</button>
-            <button class="btn" type="button" onclick="closeModalById('menuOptionsBackdrop'); openPacksLayoutModal();">Edit Packs Button Size</button>
-            <button class="btn btn-discord" type="button" onclick="closeModalById('menuOptionsBackdrop'); openDiscordLinkModal();">Edit Discord Link</button>
-            <button class="btn" type="button" style="border-color:var(--error);color:var(--error);" onclick="logoutAdmin()">Lock Admin Session</button>
-          </div>
-        </div>
+        <button class="btn btn-primary" type="button" onclick="openPendingListModal()">Pending Macros</button>
+        <button class="btn" type="button" id="toggleEditModeBtn" onclick="toggleEditMode()">Edit Mode</button>
+        <button class="btn" type="button" onclick="closeModalById('menuOptionsBackdrop'); openMacroPacksPhotoModal();">Edit Macro Packs Photo</button>
+        <button class="btn" type="button" onclick="closeModalById('menuOptionsBackdrop'); openPacksLayoutModal();">Edit Packs Button Size</button>
+        <button class="btn btn-discord" type="button" onclick="closeModalById('menuOptionsBackdrop'); openDiscordLinkModal();">Edit Discord Link</button>
+        <button class="btn" type="button" style="border-color:var(--error);color:var(--error);" onclick="logoutAdmin()">Lock Admin Session</button>
       </div>
     </div>
   </div>
@@ -917,19 +870,6 @@
     </div>
   </div>
 
-  <script>
-    (function consumeAuthTokenEarly() {
-      const hash = window.location.hash || "";
-      if (!hash.startsWith("#")) return;
-      const params = new URLSearchParams(hash.slice(1));
-      const token = params.get("auth_token");
-      if (token) {
-        try { localStorage.setItem("gd_auth_token", token); } catch (_) {}
-        try { history.replaceState(null, "", window.location.pathname + window.location.search); } catch (_) {}
-      }
-    })();
-  </script>
-
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
@@ -949,8 +889,6 @@
     const BUTTON_STYLE_PATH = "mod_assets/ui/button_style.json";
     const DOWNLOADS_DB_URL = "https://ilmw-extras-default-rtdb.firebaseio.com";
     const WEBHOOK_PROXY_URL = "https://gdmacroweb.geometrygamer720z.workers.dev";
-    const AUTH_WORKER_URL = "https://gdmacroweb-auth.geometrygamer720z.workers.dev";
-    const DISCORD_TOKEN_KEY = "gd_auth_token";
     const MAX_PACK_ITEMS = 75;
 
     const DEFAULT_BUTTON_STYLE = {
@@ -1035,7 +973,6 @@
     const DEFAULT_THUMB = "https://ezfiles.net/api/share/0e16dbb5e36b8a061dfa7684b888612a/stream";
 
     let currentUser = null;
-    let discordSessionUser = null;
     let adminSettings = null;
     let modLinks = {};
     let modImages = {};
@@ -1125,103 +1062,9 @@
       toastTimer = setTimeout(() => { miniToast.classList.remove("visible"); }, durationMs);
     }
 
-    function consumeDiscordTokenFromHash() {
-      const hash = window.location.hash || "";
-      if (!hash.startsWith("#")) return;
-      const params = new URLSearchParams(hash.slice(1));
-      const token = params.get("auth_token");
-      if (token) {
-        localStorage.setItem(DISCORD_TOKEN_KEY, token);
-        history.replaceState(null, "", window.location.pathname + window.location.search);
-      }
-    }
-
-    function getDiscordAuthHeaders() {
-      const token = localStorage.getItem(DISCORD_TOKEN_KEY);
-      return token ? { Authorization: `Bearer ${token}` } : {};
-    }
-
-    async function checkDiscordSession() {
-      consumeDiscordTokenFromHash();
-      const token = localStorage.getItem(DISCORD_TOKEN_KEY);
-      try {
-        const res = await fetch(`${AUTH_WORKER_URL}/auth/me`, {
-          headers: getDiscordAuthHeaders(),
-          credentials: "include",
-          cache: "no-store"
-        });
-        if (res.status === 401) {
-          if (token) localStorage.removeItem(DISCORD_TOKEN_KEY);
-          discordSessionUser = null;
-          renderMenuModalContent();
-          return;
-        }
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        const user = data?.user && typeof data.user === "object" ? data.user : null;
-
-        if (data?.loggedIn) {
-          discordSessionUser = user || {
-            id: data.id || data.user_id || "",
-            username: data.username || "Discord User",
-            global_name: data.global_name || null
-          };
-        } else {
-          discordSessionUser = null;
-        }
-      } catch (_) {
-        discordSessionUser = null;
-      }
-      renderMenuModalContent();
-    }
-
-    async function logoutDiscordSession() {
-      try {
-        await fetch(`${AUTH_WORKER_URL}/auth/logout`, {
-          method: "POST",
-          headers: getDiscordAuthHeaders(),
-          credentials: "include",
-          cache: "no-store"
-        });
-      } catch (_) {}
-      localStorage.removeItem(DISCORD_TOKEN_KEY);
-      discordSessionUser = null;
-      renderMenuModalContent();
-      showMiniToast("Discord session logged out.", 2500);
-    }
-
-    function renderMenuModalContent() {
-      const admin = isAdmin();
-      const titleEl = document.getElementById("menuModalTitle");
-      const adminSection = document.getElementById("adminOnlyMenuSection");
-      const accTitle = document.getElementById("discordAccountTitle");
-      const accSub = document.getElementById("discordAccountSub");
-      const loginLink = document.getElementById("discordAuthLoginLink");
-      const logoutBtn = document.getElementById("discordAuthLogoutBtn");
-
-      if (titleEl) titleEl.textContent = admin ? "Account & Admin" : "Account";
-      if (adminSection) adminSection.style.display = admin ? "block" : "none";
-
-      if (discordSessionUser) {
-        const name = discordSessionUser.global_name || discordSessionUser.username || "Discord User";
-        accTitle.textContent = `Signed in as ${name}`;
-        accSub.textContent = discordSessionUser.id
-          ? `Discord ID: ${discordSessionUser.id}`
-          : "Discord session active.";
-        loginLink.textContent = "Switch Discord Account";
-        logoutBtn.style.display = "inline-flex";
-      } else {
-        accTitle.textContent = "Not signed in with Discord";
-        accSub.textContent = "Sign in to link your Discord account.";
-        loginLink.textContent = "Login with Discord";
-        logoutBtn.style.display = "none";
-      }
-    }
-
-    function openMenuModal() {
+    function openAdminMenuModal() {
+      if (!requireAdmin()) return;
       syncAdminUI();
-      renderMenuModalContent();
-      checkDiscordSession();
       document.getElementById("menuOptionsBackdrop").classList.add("open");
     }
 
@@ -1295,16 +1138,16 @@
 
     function syncAdminUI() {
       const admin = isAdmin();
-      adminMenuBtn.classList.add("visible");
+      adminMenuBtn.classList.toggle("visible", admin);
       if (!admin) {
         editModeEnabled = false;
         editingPackId = null;
+        closeModalById("menuOptionsBackdrop");
         closeModalById("packModalBackdrop");
         closeModalById("addMacroToPackBackdrop");
         closeModalById("packsLayoutBackdrop");
       }
       if (toggleEditModeBtn) toggleEditModeBtn.textContent = editModeEnabled ? "Exit Edit Mode" : "Edit Mode";
-      renderMenuModalContent();
       applyButtonStyleConfig();
       renderPacksButtonImage();
       renderModBanner();
@@ -1824,7 +1667,6 @@
         cbf: Boolean(value.cbf),
         cbs: Boolean(value.cbs),
         uploader: value.uploader || "Anonymous",
-        submitterDiscordId: value.submitterDiscordId ? String(value.submitterDiscordId).trim() : "",
         imageUrl: normalizeHttpUrl(value.imageUrl) || DEFAULT_THUMB,
         url: normalizeHttpUrl(value.url) || "",
         downloads: Number(downloadsMap?.[id] ?? value.downloads ?? 0) || 0,
@@ -1917,7 +1759,7 @@
       if (titleClickCount >= 3) {
         titleClickCount = 0;
         if (isAdmin()) {
-          openMenuModal();
+          openAdminMenuModal();
         } else {
           document.getElementById("adminPasswordInput").value = "";
           const fb = document.getElementById("adminAuthFeedback");
@@ -1952,7 +1794,7 @@
         feedback.textContent = "Admin unlocked.";
         setTimeout(() => {
           closeModalById("adminAuthBackdrop");
-          openMenuModal();
+          openAdminMenuModal();
         }, 400);
       } catch (err) {
         console.error(err);
@@ -1981,9 +1823,6 @@
       const roleId = WEBHOOK_ROLE_IDS[type];
       const embedImageUrl = normalizeHttpUrl(imageUrlOverride || macro.imageUrl) || DEFAULT_THUMB;
       const modeLabel = getPhysicsModeLabel(macro);
-      const submitterDiscordLine = macro.submitterDiscordId
-        ? `\nSubmitter Discord ID: \`${macro.submitterDiscordId}\``
-        : "";
 
       return {
         content: roleId ? `<@&${roleId}>` : undefined,
@@ -1994,7 +1833,7 @@
           description:
             `**${macro.name}** • Level by **${macro.creator}** • Macro by **${macro.macroCreator}**\n` +
             `ID: \`${macro.levelId}\` • GD \`${macro.version}\` • Mode: \`${modeLabel}\`\n` +
-            `Uploaded by: **${macro.uploader}**${submitterDiscordLine}\n\n` +
+            `Uploaded by: **${macro.uploader}**\n\n` +
             `Macro:\n${formatMacroLine(macro.bot)}\n\n` +
             `Difficulty:\n${formatStatusLine(macro.status)}\n\n` +
             `Download: ${macro.url}`,
@@ -2729,7 +2568,6 @@
         url: normalizeHttpUrl(document.getElementById("editDownloadUrl").value),
         cbf: document.getElementById("editUsesCbf").checked,
         cbs: document.getElementById("editUsesCbs").checked,
-        ...(editingMacro.submitterDiscordId ? { submitterDiscordId: String(editingMacro.submitterDiscordId).trim() } : {}),
         createdAt: editingMacro.createdAt || Date.now()
       };
 
@@ -2800,7 +2638,6 @@
         showMiniToast(`Please wait ${formatRemainingTime(remaining)} before submitting another macro.`);
         return;
       }
-      checkDiscordSession();
       const fb = document.getElementById("submitFeedback");
       fb.className = "feedback";
       fb.textContent = "";
@@ -2811,7 +2648,6 @@
       e.preventDefault();
       const feedback = document.getElementById("submitFeedback");
       const btn = document.getElementById("submitMacroBtn");
-      const discordId = discordSessionUser?.id ? String(discordSessionUser.id).trim() : "";
 
       const macro = {
         name: document.getElementById("levelName").value.trim(),
@@ -2826,7 +2662,6 @@
         url: normalizeHttpUrl(document.getElementById("downloadUrl").value),
         cbf: document.getElementById("usesCbf").checked,
         cbs: document.getElementById("usesCbs").checked,
-        ...(discordId ? { submitterDiscordId: discordId } : {}),
         createdAt: Date.now()
       };
 
@@ -2911,7 +2746,6 @@
         <div><strong>GD Version:</strong> ${escapeHtml(macro.version)}</div>
         <div><strong>Uploaded By:</strong> ${escapeHtml(macro.uploader)}</div>
         <div><strong>Mode:</strong> ${escapeHtml(getPhysicsModeLabel(macro))}</div>
-        ${macro.submitterDiscordId ? `<div><strong>Discord ID:</strong> ${escapeHtml(macro.submitterDiscordId)}</div>` : ""}
       `;
       const linkEl = document.getElementById("detailDownloadLink");
       linkEl.href = macro.url || "#";
@@ -2959,7 +2793,6 @@
               url: macro.url,
               cbf: macro.cbf,
               cbs: macro.cbs,
-              ...(macro.submitterDiscordId ? { submitterDiscordId: String(macro.submitterDiscordId).trim() } : {}),
               createdAt: Date.now()
             })
           });
@@ -3003,8 +2836,7 @@
 
     Object.assign(window, {
       handleDiscordButton,
-      openMenuModal,
-      logoutDiscordSession,
+      openAdminMenuModal,
       toggleCbfFilter,
       toggleCbsFilter,
       handleSubmitButtonClick,
@@ -3071,7 +2903,6 @@
     syncAdminUI();
     loadPublicModConfig();
     loadMacros();
-    checkDiscordSession();
   </script>
 </body>
 </html>
