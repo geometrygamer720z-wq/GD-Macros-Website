@@ -337,6 +337,67 @@
 
     footer { border-top: 1px solid var(--border); padding: 24px 0; text-align: center; color: var(--muted); font-size: 13px; }
 
+
+    .btn-filter {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 9px 14px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--bg);
+      color: var(--text); font-size: 13px; font-weight: 700;
+      cursor: pointer; transition: all 0.16s ease;
+    }
+    .btn-filter:hover { background: var(--surface-hover); border-color: #4b5563; }
+    .btn-filter.has-filters { background: #1a2e22; border-color: #22c55e; color: #86efac; }
+    .filter-count-pill {
+      font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 800;
+      padding: 2px 7px; border-radius: 999px; background: #ffffff; color: #000000;
+    }
+
+    .modal.filter-modal {
+      max-width: 680px; max-height: 86vh; display: flex; flex-direction: column;
+      padding: 0; overflow: hidden;
+    }
+    .filter-modal-header {
+      padding: 20px 24px 14px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    }
+    .filter-modal-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .filter-modal-body {
+      padding: 18px 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 18px;
+    }
+    .filter-section-title {
+      font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;
+      color: var(--muted); margin-bottom: 10px;
+    }
+    .filter-options-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .filter-opt-btn {
+      padding: 8px 13px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all 0.14s ease;
+    }
+    .filter-opt-btn:hover { border-color: #4b5563; background: var(--surface-hover); }
+    .filter-opt-btn.active { background: #5865f2; border-color: #7983f5; color: #ffffff; }
+    .filter-modal-footer {
+      padding: 14px 24px; border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px; background: var(--surface);
+    }
+
+    .pack-search-bar {
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px 14px; margin-bottom: 18px;
+    }
+    .pack-search-bar .search-box { min-width: 220px; }
+
+    .card.empty-slot-card {
+      border-style: dashed; background: rgba(12, 12, 15, 0.55); opacity: 0.85;
+    }
+    .empty-slot-body {
+      padding: 28px 18px; min-height: 220px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; gap: 10px;
+    }
+    .empty-slot-title { font-size: 16px; font-weight: 700; color: var(--muted); }
+
     @media (max-width: 640px) {
       .nav-actions .btn span { display: none; }
       .nav-actions .btn { padding: 10px 12px; }
@@ -399,19 +460,13 @@
           <button class="chip" data-sort="popular">Popular</button>
         </div>
         <div class="filter-divider" aria-hidden="true"></div>
-        <div class="filters" id="filterBar" aria-label="Format categories">
-          <button class="chip active" data-filter="all">All</button>
-          <button class="chip" data-filter="Slc">Slc</button>
-          <button class="chip" data-filter="Gdr">Gdr</button>
-          <button class="chip" data-filter="Gdr2">Gdr2</button>
-          <button class="chip" data-filter="Cml">Cml</button>
-          <button class="chip" data-filter="Aml">Aml</button>
-          <button class="chip" data-filter="Ttr">Ttr</button>
-        </div>
-        <div class="split-mode-toggle" role="group" aria-label="CBF and CBS filters">
-          <button class="split-mode-half" id="cbfToggleBtn" type="button" aria-pressed="false" onclick="toggleCbfFilter()">CBF: OFF</button>
-          <button class="split-mode-half" id="cbsToggleBtn" type="button" aria-pressed="false" onclick="toggleCbsFilter()">CBS: OFF</button>
-        </div>
+        <button class="btn-filter" id="openFiltersBtn" type="button" onclick="openFiltersModal()" aria-haspopup="dialog">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M3 5a1 1 0 0 1 1-1h16a1 1 0 0 1 .8 1.6L15 13.3V19a1 1 0 0 1-.45.83l-3 2A1 1 0 0 1 10 21v-7.7L3.2 5.6A1 1 0 0 1 3 5z"/>
+          </svg>
+          <span>Filters</span>
+          <span class="filter-count-pill" id="activeFilterCount" style="display:none;">0</span>
+        </button>
       </div>
     </section>
 
@@ -933,6 +988,71 @@
     </div>
   </div>
 
+  <!-- Centered Filters Modal -->
+  <div class="modal-backdrop top-layer" id="filtersModalBackdrop" onclick="closeBackdrop(event, 'filtersModalBackdrop')">
+    <div class="modal filter-modal" role="dialog" aria-modal="true" aria-labelledby="filtersModalTitle">
+      <div class="filter-modal-header">
+        <div>
+          <h3 id="filtersModalTitle">Filters</h3>
+          <div class="filter-modal-sub">Narrow the list without leaving the page.</div>
+        </div>
+        <button class="close-btn" type="button" onclick="closeModalById('filtersModalBackdrop')" aria-label="Close">&times;</button>
+      </div>
+      <div class="filter-modal-body">
+        <div>
+          <div class="filter-section-title">Formats</div>
+          <div class="filter-options-grid" id="filterFormatsGroup">
+            <button type="button" class="filter-opt-btn" data-filter-format="all" onclick="selectDraftFilter('format', 'all')">All Formats</button>
+            <button type="button" class="filter-opt-btn" data-filter-format="Slc" onclick="selectDraftFilter('format', 'Slc')">.Slc</button>
+            <button type="button" class="filter-opt-btn" data-filter-format="Gdr" onclick="selectDraftFilter('format', 'Gdr')">.Gdr</button>
+            <button type="button" class="filter-opt-btn" data-filter-format="Gdr2" onclick="selectDraftFilter('format', 'Gdr2')">.Gdr2</button>
+            <button type="button" class="filter-opt-btn" data-filter-format="Cml" onclick="selectDraftFilter('format', 'Cml')">.Cml</button>
+            <button type="button" class="filter-opt-btn" data-filter-format="Aml" onclick="selectDraftFilter('format', 'Aml')">.Aml</button>
+            <button type="button" class="filter-opt-btn" data-filter-format="Ttr" onclick="selectDraftFilter('format', 'Ttr')">.Ttr</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="filter-section-title">Difficulties</div>
+          <div class="filter-options-grid" id="filterDifficultiesGroup">
+            <button type="button" class="filter-opt-btn" data-filter-difficulty="all" onclick="selectDraftFilter('difficulty', 'all')">All Difficulties</button>
+            <button type="button" class="filter-opt-btn" data-filter-difficulty="Extreme Demon" onclick="selectDraftFilter('difficulty', 'Extreme Demon')">Extreme Demon</button>
+            <button type="button" class="filter-opt-btn" data-filter-difficulty="Insane Demon" onclick="selectDraftFilter('difficulty', 'Insane Demon')">Insane Demon</button>
+            <button type="button" class="filter-opt-btn" data-filter-difficulty="Hard Demon" onclick="selectDraftFilter('difficulty', 'Hard Demon')">Hard Demon</button>
+            <button type="button" class="filter-opt-btn" data-filter-difficulty="Medium Demon" onclick="selectDraftFilter('difficulty', 'Medium Demon')">Medium Demon</button>
+            <button type="button" class="filter-opt-btn" data-filter-difficulty="Easy Demon" onclick="selectDraftFilter('difficulty', 'Easy Demon')">Easy Demon</button>
+            <button type="button" class="filter-opt-btn" data-filter-difficulty="No Demon" onclick="selectDraftFilter('difficulty', 'No Demon')">No Demon</button>
+            <button type="button" class="filter-opt-btn" data-filter-difficulty="Verified but unrated (only extreme diff)" onclick="selectDraftFilter('difficulty', 'Verified but unrated (only extreme diff)')">Verified (Unrated)</button>
+            <button type="button" class="filter-opt-btn" data-filter-difficulty="Possible" onclick="selectDraftFilter('difficulty', 'Possible')">Possible</button>
+            <button type="button" class="filter-opt-btn" data-filter-difficulty="Impossible" onclick="selectDraftFilter('difficulty', 'Impossible')">Impossible</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="filter-section-title">GD Versions</div>
+          <div class="filter-options-grid" id="filterVersionsGroup">
+            <button type="button" class="filter-opt-btn" data-filter-version="all" onclick="selectDraftFilter('version', 'all')">All Versions</button>
+            <button type="button" class="filter-opt-btn" data-filter-version="-2.1" onclick="selectDraftFilter('version', '-2.1')">-2.1</button>
+            <button type="button" class="filter-opt-btn" data-filter-version="2.1" onclick="selectDraftFilter('version', '2.1')">2.1</button>
+            <button type="button" class="filter-opt-btn" data-filter-version="2.2" onclick="selectDraftFilter('version', '2.2')">2.2</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="filter-section-title">Physics / Modes</div>
+          <div class="filter-options-grid">
+            <button type="button" class="filter-opt-btn" id="draftCbfBtn" onclick="toggleDraftPhysics('cbf')">CBF (Click Between Frames)</button>
+            <button type="button" class="filter-opt-btn" id="draftCbsBtn" onclick="toggleDraftPhysics('cbs')">CBS (Click Between Steps)</button>
+          </div>
+        </div>
+      </div>
+      <div class="filter-modal-footer">
+        <button class="btn" type="button" onclick="resetDraftFilters()">Reset</button>
+        <button class="btn btn-primary" type="button" style="background:#5865f2;border-color:#5865f2;color:#ffffff;" onclick="applyDraftFilters()">Apply</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal-backdrop" id="modalBackdrop" onclick="closeBackdrop(event, 'modalBackdrop')">
     <div class="modal center">
       <h3 id="modalTitle">Discord Server</h3>
@@ -1041,7 +1161,7 @@
     };
 
     const SUBMIT_COOLDOWN_KEY = "gd_macros_web_submit_cooldown_until_v1";
-    const SUBMIT_COOLDOWN_MS = 150 * 1000;
+    const SUBMIT_COOLDOWN_MS = 90 * 1000;
     const DEFAULT_THUMB = "https://ezfiles.net/api/share/0e16dbb5e36b8a061dfa7684b888612a/stream";
 
     let currentUser = null;
@@ -1069,8 +1189,12 @@
     let editModeEnabled = false;
     let currentSort = "recent";
     let currentFilter = "all";
+    let currentDifficulty = "all";
+    let currentVersion = "all";
     let cbfEnabled = false;
     let cbsEnabled = false;
+    let draftFilters = { format: "all", difficulty: "all", version: "all", cbf: false, cbs: false };
+    let packDetailSearchQuery = "";
     let discordServerUrl = "";
     let titleClickCount = 0;
     let titleClickTimer = null;
@@ -1083,8 +1207,8 @@
     const dbStatusText = document.getElementById("dbStatusText");
     const adminMenuBtn = document.getElementById("adminMenuBtn");
     const toggleEditModeBtn = document.getElementById("toggleEditModeBtn");
-    const cbfToggleBtn = document.getElementById("cbfToggleBtn");
-    const cbsToggleBtn = document.getElementById("cbsToggleBtn");
+    const openFiltersBtn = document.getElementById("openFiltersBtn");
+    const activeFilterCountEl = document.getElementById("activeFilterCount");
     const miniToast = document.getElementById("miniToast");
     const modBannerWrap = document.getElementById("modBannerWrap");
     const macrosControlsSection = document.getElementById("macrosControlsSection");
@@ -2082,7 +2206,7 @@
       } else {
         currentView = view;
       }
-      if (currentView !== "packDetail") activePackId = null;
+      if (currentView !== "packDetail") { activePackId = null; packDetailSearchQuery = ""; }
       packsChipBtn.classList.toggle("active", currentView === "packs" || currentView === "packDetail");
       renderModBanner();
       renderCurrentView();
@@ -2279,8 +2403,51 @@
         .map((item, idx) => ({ item, idx, rank: Number(item?.position) || (idx + 1) }))
         .filter((entry) => entry.item && entry.item.macroId);
 
-      const cardsHtml = populatedEntries.map(({ item, idx, rank }, listPos) => {
-        const m = findPublishedMacro(item?.macroId);
+      const highestRank = populatedEntries.reduce((maxR, e) => Math.max(maxR, e.rank), 0);
+      const qPack = packDetailSearchQuery.trim().toLowerCase();
+
+      const slotEntries = [];
+      for (let rank = 1; rank <= highestRank; rank++) {
+        const found = populatedEntries.find((e) => e.rank === rank);
+        if (found) {
+          slotEntries.push({ type: "macro", rank, idx: found.idx, item: found.item });
+        } else {
+          slotEntries.push({ type: "empty", rank, idx: rank - 1, item: null });
+        }
+      }
+
+      const filteredSlots = slotEntries.filter((entry) => {
+        if (!qPack) return true;
+        if (entry.type === "empty") {
+          return "macro not posted".includes(qPack) || String(entry.rank).includes(qPack) || `#${entry.rank}`.includes(qPack);
+        }
+        const m = findPublishedMacro(entry.item?.macroId);
+        if (!m) return String(entry.item?.macroId || "").toLowerCase().includes(qPack);
+        return (
+          m.name.toLowerCase().includes(qPack) ||
+          String(m.levelId).toLowerCase().includes(qPack) ||
+          m.creator.toLowerCase().includes(qPack) ||
+          m.macroCreator.toLowerCase().includes(qPack) ||
+          m.bot.toLowerCase().includes(qPack) ||
+          m.status.toLowerCase().includes(qPack) ||
+          String(entry.rank).includes(qPack)
+        );
+      });
+
+      const cardsHtml = filteredSlots.map((entry) => {
+        const rank = entry.rank;
+        const idx = entry.idx;
+        if (entry.type === "empty") {
+          return `
+            <article class="card empty-slot-card">
+              <div class="empty-slot-body">
+                <div class="rank-badge">#${rank}</div>
+                <div class="empty-slot-title">Macro not posted</div>
+              </div>
+            </article>
+          `;
+        }
+        const m = findPublishedMacro(entry.item?.macroId);
         if (!m) {
           return `
             <article class="card">
@@ -2288,7 +2455,7 @@
                 <div class="card-top">
                   <div>
                     <h3>Missing macro</h3>
-                    <div class="creator">ID: ${escapeHtml(item?.macroId || "unknown")}</div>
+                    <div class="creator">ID: ${escapeHtml(entry.item?.macroId || "unknown")}</div>
                   </div>
                   <div class="rank-format-group">
                     <span class="format-tag">Macro</span>
@@ -2300,10 +2467,11 @@
             </article>
           `;
         }
-        const canMoveUp = admin && listPos > 0;
-        const canMoveDown = admin && listPos < populatedEntries.length - 1;
-        const prevSlotIndex = listPos > 0 ? populatedEntries[listPos - 1].idx : -1;
-        const nextSlotIndex = listPos < populatedEntries.length - 1 ? populatedEntries[listPos + 1].idx : -1;
+        const populatedIdx = populatedEntries.findIndex((p) => p.idx === idx);
+        const canMoveUp = admin && populatedIdx > 0;
+        const canMoveDown = admin && populatedIdx < populatedEntries.length - 1;
+        const prevSlotIndex = populatedIdx > 0 ? populatedEntries[populatedIdx - 1].idx : -1;
+        const nextSlotIndex = populatedIdx < populatedEntries.length - 1 ? populatedEntries[populatedIdx + 1].idx : -1;
         return `
           <article class="card">
             <img class="card-thumb" src="${escapeHtml(m.imageUrl)}" alt="${escapeHtml(m.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='${DEFAULT_THUMB}'" />
@@ -2352,6 +2520,16 @@
               <p class="creator">${escapeHtml(pack.description || "No description")} • ${getPackItemCount(pack.items)} / ${MAX_PACK_ITEMS}</p>
             </div>
           </div>
+        </div>
+        <div class="pack-search-bar">
+          <div class="search-box">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.3-4.3"></path>
+            </svg>
+            <input type="text" id="packDetailSearchInput" value="${escapeHtml(packDetailSearchQuery)}" placeholder="Search macros or #rank inside this pack..." oninput="onPackDetailSearchInput(this.value)" />
+          </div>
+          <span class="uploader">${filteredSlots.length} ${filteredSlots.length === 1 ? "slot" : "slots"}</span>
         </div>
         <div class="grid">${cardsHtml || `<div class="state-box"><h3>Empty Macro Pack</h3><p>No macros added to this pack yet.</p></div>`}</div>
       `;
@@ -2627,21 +2805,81 @@
       });
     }
 
-    function toggleCbfFilter() {
-      cbfEnabled = !cbfEnabled;
-      cbfToggleBtn.classList.toggle("active", cbfEnabled);
-      cbfToggleBtn.setAttribute("aria-pressed", String(cbfEnabled));
-      cbfToggleBtn.textContent = cbfEnabled ? "CBF: ON" : "CBF: OFF";
+    function updateFilterBadge() {
+      let count = 0;
+      if (currentFilter !== "all") count += 1;
+      if (currentDifficulty !== "all") count += 1;
+      if (currentVersion !== "all") count += 1;
+      if (cbfEnabled) count += 1;
+      if (cbsEnabled) count += 1;
+
+      if (activeFilterCountEl) {
+        activeFilterCountEl.textContent = String(count);
+        activeFilterCountEl.style.display = count > 0 ? "inline-flex" : "none";
+      }
+      if (openFiltersBtn) {
+        openFiltersBtn.classList.toggle("has-filters", count > 0);
+      }
+    }
+
+    function syncDraftFilterUI() {
+      document.querySelectorAll("[data-filter-format]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.filterFormat === draftFilters.format);
+      });
+      document.querySelectorAll("[data-filter-difficulty]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.filterDifficulty === draftFilters.difficulty);
+      });
+      document.querySelectorAll("[data-filter-version]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.filterVersion === draftFilters.version);
+      });
+      document.getElementById("draftCbfBtn")?.classList.toggle("active", Boolean(draftFilters.cbf));
+      document.getElementById("draftCbsBtn")?.classList.toggle("active", Boolean(draftFilters.cbs));
+    }
+
+    function openFiltersModal() {
+      draftFilters = {
+        format: currentFilter,
+        difficulty: currentDifficulty,
+        version: currentVersion,
+        cbf: cbfEnabled,
+        cbs: cbsEnabled
+      };
+      syncDraftFilterUI();
+      document.getElementById("filtersModalBackdrop").classList.add("open");
+    }
+
+    function selectDraftFilter(kind, value) {
+      if (kind === "format") draftFilters.format = value;
+      if (kind === "difficulty") draftFilters.difficulty = value;
+      if (kind === "version") draftFilters.version = value;
+      syncDraftFilterUI();
+    }
+
+    function toggleDraftPhysics(key) {
+      draftFilters[key] = !draftFilters[key];
+      syncDraftFilterUI();
+    }
+
+    function resetDraftFilters() {
+      draftFilters = { format: "all", difficulty: "all", version: "all", cbf: false, cbs: false };
+      syncDraftFilterUI();
+    }
+
+    function applyDraftFilters() {
+      currentFilter = draftFilters.format;
+      currentDifficulty = draftFilters.difficulty;
+      currentVersion = draftFilters.version;
+      cbfEnabled = Boolean(draftFilters.cbf);
+      cbsEnabled = Boolean(draftFilters.cbs);
+      updateFilterBadge();
+      closeModalById("filtersModalBackdrop");
       renderModBanner();
       renderMacros();
     }
 
-    function toggleCbsFilter() {
-      cbsEnabled = !cbsEnabled;
-      cbsToggleBtn.classList.toggle("active", cbsEnabled);
-      cbsToggleBtn.setAttribute("aria-pressed", String(cbsEnabled));
-      cbsToggleBtn.textContent = cbsEnabled ? "CBS: ON" : "CBS: OFF";
-      renderMacros();
+    function onPackDetailSearchInput(val) {
+      packDetailSearchQuery = val;
+      if (currentView === "packDetail") renderCurrentView();
     }
 
     function sortMacrosList(list) {
@@ -2651,6 +2889,7 @@
     }
 
     function renderMacros() {
+      updateFilterBadge();
       const query = searchInput.value.trim().toLowerCase();
       const showEditButtons = isAdmin() && editModeEnabled;
 
@@ -2665,9 +2904,11 @@
             m.status.toLowerCase().includes(query) ||
             m.uploader.toLowerCase().includes(query);
           const matchesFormat = currentFilter === "all" || normalizeFormat(m.bot) === normalizeFormat(currentFilter);
+          const matchesDifficulty = currentDifficulty === "all" || normalizeStatus(m.status) === normalizeStatus(currentDifficulty);
+          const matchesVersion = currentVersion === "all" || String(m.version || "").trim() === currentVersion;
           const matchesCbf = !cbfEnabled || m.cbf;
           const matchesCbs = !cbsEnabled || m.cbs;
-          return matchesQuery && matchesFormat && matchesCbf && matchesCbs;
+          return matchesQuery && matchesFormat && matchesDifficulty && matchesVersion && matchesCbf && matchesCbs;
         })
       );
 
@@ -3076,8 +3317,12 @@
     Object.assign(window, {
       handleDiscordButton,
       openAdminMenuModal,
-      toggleCbfFilter,
-      toggleCbsFilter,
+      openFiltersModal,
+      selectDraftFilter,
+      toggleDraftPhysics,
+      resetDraftFilters,
+      applyDraftFilters,
+      onPackDetailSearchInput,
       handleSubmitButtonClick,
       openPendingListModal,
       toggleEditMode,
@@ -3122,16 +3367,7 @@
       renderCurrentView();
     });
 
-    document.getElementById("filterBar").addEventListener("click", (e) => {
-      const chip = e.target.closest(".chip[data-filter]");
-      if (!chip) return;
-      document.querySelectorAll("#filterBar .chip[data-filter]").forEach((c) => c.classList.toggle("active", c === chip));
-      currentFilter = chip.dataset.filter;
-      currentView = "macros";
-      packsChipBtn.classList.remove("active");
-      renderModBanner();
-      renderCurrentView();
-    });
+
 
     searchInput.addEventListener("input", renderMacros);
     document.addEventListener("keydown", (e) => {
