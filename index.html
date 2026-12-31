@@ -934,6 +934,7 @@
     const MOD_ASSETS_DB_URL = PUBLIC_DB_URL;
     const MACRO_PACKS_BTN_PATH = "mod_assets/ui/macro_packs_button.json";
     const BUTTON_STYLE_PATH = "mod_assets/ui/button_style.json";
+    const DISCORD_URL_PATH = "settings/discordUrl.json";
     const DOWNLOADS_DB_URL = "https://ilmw-extras-default-rtdb.firebaseio.com";
     const WEBHOOK_PROXY_URL = "https://gdmacroweb.geometrygamer720z.workers.dev";
     const FEATURED_STAR_URL = "https://files.catbox.moe/7d5voc.webp";
@@ -1015,7 +1016,6 @@
       impossible: "<:impossible:1585020474629562368>"
     };
 
-    const DISCORD_LINK_STORAGE_KEY = "gd_macros_web_discord_url_v1";
     const SUBMIT_COOLDOWN_KEY = "gd_macros_web_submit_cooldown_until_v1";
     const SUBMIT_COOLDOWN_MS = 150 * 1000;
     const DEFAULT_THUMB = "https://ezfiles.net/api/share/0e16dbb5e36b8a061dfa7684b888612a/stream";
@@ -1047,7 +1047,7 @@
     let currentFilter = "all";
     let cbfEnabled = false;
     let cbsEnabled = false;
-    let discordServerUrl = localStorage.getItem(DISCORD_LINK_STORAGE_KEY) || "";
+    let discordServerUrl = "";
     let titleClickCount = 0;
     let titleClickTimer = null;
     let toastTimer = null;
@@ -1227,11 +1227,12 @@
 
     async function loadPublicModConfig() {
       try {
-        const [linksRes, imagesRes, packsBtnRes, styleRes] = await Promise.all([
+        const [linksRes, imagesRes, packsBtnRes, styleRes, discordRes] = await Promise.all([
           fetch(`${MOD_ASSETS_DB_URL}/mod_assets/links.json`).catch(() => null),
           fetch(`${MOD_ASSETS_DB_URL}/mod_assets/images.json`).catch(() => null),
           fetch(`${MOD_ASSETS_DB_URL}/${MACRO_PACKS_BTN_PATH}`).catch(() => null),
-          fetch(`${MOD_ASSETS_DB_URL}/${BUTTON_STYLE_PATH}`).catch(() => null)
+          fetch(`${MOD_ASSETS_DB_URL}/${BUTTON_STYLE_PATH}`).catch(() => null),
+          fetch(`${MOD_ASSETS_DB_URL}/${DISCORD_URL_PATH}`).catch(() => null)
         ]);
         modLinks = linksRes?.ok ? ((await linksRes.json()) || {}) : {};
         modImages = imagesRes?.ok ? ((await imagesRes.json()) || {}) : {};
@@ -1243,6 +1244,13 @@
           mobile: normalizeStylePreset(styleRaw?.mobile, DEFAULT_BUTTON_STYLE.mobile),
           desktop: normalizeStylePreset(styleRaw?.desktop, DEFAULT_BUTTON_STYLE.desktop)
         };
+
+        if (discordRes?.ok) {
+          const discordRaw = await discordRes.json();
+          if (typeof discordRaw === "string" && discordRaw.trim()) {
+            discordServerUrl = normalizeHttpUrl(discordRaw.trim()) || "";
+          }
+        }
 
         applyButtonStyleConfig();
         renderPacksButtonImage();
@@ -1325,9 +1333,8 @@
         const res = await fetch(`${PRIMARY_DB_URL}/settings.json?auth=${encodeURIComponent(token)}`);
         if (!res.ok) return;
         adminSettings = await res.json();
-        if (typeof adminSettings?.discordUrl === "string" && adminSettings.discordUrl.trim()) {
-          discordServerUrl = adminSettings.discordUrl.trim();
-          localStorage.setItem(DISCORD_LINK_STORAGE_KEY, discordServerUrl);
+        if (!discordServerUrl && typeof adminSettings?.discordUrl === "string" && adminSettings.discordUrl.trim()) {
+          discordServerUrl = normalizeHttpUrl(adminSettings.discordUrl.trim()) || "";
         }
       } catch (err) {
         console.error(err);
@@ -1780,7 +1787,7 @@
       btn.disabled = true;
       btn.textContent = "Saving...";
       try {
-        const endpoint = await dbUrl(PRIMARY_DB_URL, "settings/discordUrl.json");
+        const endpoint = await dbUrl(MOD_ASSETS_DB_URL, DISCORD_URL_PATH);
         const res = await fetch(endpoint, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -1788,7 +1795,6 @@
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         discordServerUrl = cleanUrl;
-        localStorage.setItem(DISCORD_LINK_STORAGE_KEY, cleanUrl);
         feedback.className = "feedback ok";
         feedback.textContent = "Discord Server link saved.";
         setTimeout(() => closeModalById("discordLinkBackdrop"), 700);
