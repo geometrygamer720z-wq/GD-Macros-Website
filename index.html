@@ -1131,9 +1131,14 @@
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        const user = data?.user || data;
-        if (data?.loggedIn && user?.id) {
-          discordSessionUser = user;
+        const user = data?.user && typeof data.user === "object" ? data.user : null;
+
+        if (data?.loggedIn) {
+          discordSessionUser = user || {
+            id: data.id || data.user_id || "",
+            username: data.username || "Discord User",
+            global_name: data.global_name || null
+          };
         } else {
           if (token) localStorage.removeItem(DISCORD_TOKEN_KEY);
           discordSessionUser = null;
@@ -1170,10 +1175,12 @@
       if (titleEl) titleEl.textContent = admin ? "Account & Admin" : "Account";
       if (adminSection) adminSection.style.display = admin ? "block" : "none";
 
-      if (discordSessionUser?.id) {
+      if (discordSessionUser) {
         const name = discordSessionUser.global_name || discordSessionUser.username || "Discord User";
         accTitle.textContent = `Signed in as ${name}`;
-        accSub.textContent = `Discord ID: ${discordSessionUser.id}`;
+        accSub.textContent = discordSessionUser.id
+          ? `Discord ID: ${discordSessionUser.id}`
+          : "Discord session active.";
         loginLink.textContent = "Switch Discord Account";
         logoutBtn.style.display = "inline-flex";
       } else {
