@@ -893,6 +893,7 @@
           </label>
         </div>
         <button class="btn btn-primary" type="submit" id="saveEditMacroBtn">Save Changes</button>
+        <button class="btn" type="button" style="border-color:var(--error);color:var(--error);" onclick="if(editingMacro) askDeleteMacroDoubleConfirm(editingMacro.id);">Delete Macro</button>
         <div class="feedback" id="editFeedback"></div>
       </form>
     </div>
@@ -1923,7 +1924,7 @@
           featured: Boolean(v?.featured),
           createdAt: Number(v?.createdAt) || 0
         };
-      }).sort((a, b) => b.createdAt - a.createdAt);
+      }).sort((a, b) => (Number(Boolean(b.featured)) - Number(Boolean(a.featured))) || (b.createdAt - a.createdAt));
     }
 
     function handleDiscordButton() {
@@ -2329,6 +2330,7 @@
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         pack.featured = nextFeatured;
+        macroPacks.sort((a, b) => (Number(Boolean(b.featured)) - Number(Boolean(a.featured))) || (b.createdAt - a.createdAt));
         renderCurrentView();
         showMiniToast(nextFeatured ? "Featured added to Macro Pack." : "Featured removed from Macro Pack.", 2500);
       } catch (err) {
@@ -2953,7 +2955,7 @@
               <div class="card-actions">
                 <button class="btn btn-report" type="button" onclick="openReportMacroModal('${escapeHtml(m.id)}')" style="padding:7px 14px;font-size:13px;">Report Macro</button>
                 ${m.url ? `<button class="btn btn-primary" type="button" onclick="triggerMacroDownload('${escapeHtml(m.id)}')" style="padding:7px 14px;font-size:13px;">Download</button>` : ""}
-                ${showEditButtons ? `<button class="btn" type="button" onclick="openEditMacroModal('${escapeHtml(m.id)}')" style="padding:7px 12px;font-size:13px;">Edit</button>` : ""}
+                ${showEditButtons ? `<button class="btn" type="button" onclick="openEditMacroModal('${escapeHtml(m.id)}')" style="padding:7px 12px;font-size:13px;">Edit</button><button class="btn" type="button" style="border-color:var(--error);color:var(--error);padding:7px 12px;font-size:13px;" onclick="askDeleteMacroDoubleConfirm('${escapeHtml(m.id)}')">Delete</button>` : ""}
               </div>
             </div>
           </div>
@@ -2963,6 +2965,67 @@
 
     function findPublishedMacro(id) {
       return allMacros.find((m) => m.id === id) || null;
+    }
+
+    function askDeleteMacroDoubleConfirm(id) {
+      if (!requireAdmin()) return;
+      const macro = findPublishedMacro(id);
+      if (!macro) return;
+
+      const modal = document.getElementById("confirmReviewBackdrop");
+      const titleEl = document.getElementById("confirmTitle");
+      const textEl = document.getElementById("confirmText");
+      const btn = document.getElementById("confirmActionBtn");
+
+      titleEl.textContent = "Delete Macro (1/2)";
+      textEl.textContent = `Are you sure you want to delete "${macro.name}"?`;
+      btn.textContent = "Continue";
+      btn.style.background = "";
+      btn.style.borderColor = "";
+      btn.style.color = "";
+
+      btn.onclick = () => {
+        if (!requireAdmin()) return;
+        titleEl.textContent = "Final Confirmation (2/2)";
+        textEl.textContent = `This will permanently delete "${macro.name}" from the website. Are you completely sure?`;
+        btn.textContent = "Delete Permanently";
+        btn.style.background = "var(--error)";
+        btn.style.borderColor = "var(--error)";
+        btn.style.color = "#ffffff";
+
+        btn.onclick = async () => {
+          if (!requireAdmin()) return;
+          btn.disabled = true;
+          btn.textContent = "Deleting...";
+          try {
+            const endpoint = await dbUrl(MACROS_DB_URL, `macros/${encodeURIComponent(macro.id)}.json`);
+            const res = await fetch(endpoint, { method: "DELETE" });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+            await fetch(`${DOWNLOADS_DB_URL}/downloads/${encodeURIComponent(macro.id)}.json`, {
+              method: "DELETE"
+            }).catch(() => {});
+
+            allMacros = allMacros.filter((m) => m.id !== macro.id);
+            closeModalById("confirmReviewBackdrop");
+            closeModalById("editMacroBackdrop");
+            editingMacro = null;
+            renderCurrentView();
+            showMiniToast(`"${macro.name}" deleted.`, 3000);
+          } catch (err) {
+            console.error(err);
+            showMiniToast(err?.message || "Failed to delete macro.", 3500);
+          } finally {
+            btn.disabled = false;
+            btn.textContent = "Confirm";
+            btn.style.background = "";
+            btn.style.borderColor = "";
+            btn.style.color = "";
+          }
+        };
+      };
+
+      modal.classList.add("open");
     }
 
     function openEditMacroModal(id) {
@@ -3347,6 +3410,7 @@
       triggerMacroDownload,
       openReportMacroModal,
       openEditMacroModal,
+      askDeleteMacroDoubleConfirm,
       openPendingDetail,
       askReviewConfirm,
       setModImageMode,
