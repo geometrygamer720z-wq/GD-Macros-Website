@@ -423,7 +423,7 @@
         </div>
       </div>
       <div class="nav-actions">
-        <button class="btn-packs-img" id="packsChipBtn" type="button" aria-label="Macro Packs" title="Macro Packs" onclick="switchView('packs')">
+        <button class="btn-packs-img" id="packsChipBtn" type="button" aria-label="Macro Packs" title="Macro Packs" onclick="togglePacksView()">
           <img id="packsBtnImg" alt="Macro Packs" referrerpolicy="no-referrer" />
         </button>
         <button class="btn btn-discord" type="button" onclick="handleDiscordButton()">
@@ -2198,6 +2198,14 @@
       }
     }
 
+    function togglePacksView() {
+      if (currentView === "packs" || currentView === "packDetail") {
+        switchView("macros");
+      } else {
+        switchView("packs");
+      }
+    }
+
     function switchView(view) {
       if (view === "recent" || view === "popular") {
         currentSort = view;
@@ -3342,6 +3350,7 @@
       openPendingDetail,
       askReviewConfirm,
       setModImageMode,
+      togglePacksView,
       switchView,
       handlePacksBackClick,
       openPackDetail,
