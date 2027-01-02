@@ -941,10 +941,25 @@
     <div class="modal">
       <div class="modal-header">
         <h3>Pending Macros</h3>
-        <button class="close-btn" type="button" onclick="closeModalById('pendingListBackdrop')" aria-label="Close">&times;</button>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="btn" type="button" onclick="openExpirationMacrosModal()" style="padding:6px 11px;font-size:12px;">Expiration Macros</button>
+          <button class="close-btn" type="button" onclick="closeModalById('pendingListBackdrop')" aria-label="Close">&times;</button>
+        </div>
       </div>
       <div class="pending-list" id="pendingListContainer">
         <p class="uploader">Loading pending macros...</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop top-layer" id="expirationMacrosBackdrop" onclick="closeBackdrop(event, 'expirationMacrosBackdrop')">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Expiration Macros (24h)</h3>
+        <button class="close-btn" type="button" onclick="closeModalById('expirationMacrosBackdrop')" aria-label="Close">&times;</button>
+      </div>
+      <div class="pending-list" id="expirationListContainer">
+        <p class="uploader">Loading expiration macros...</p>
       </div>
     </div>
   </div>
@@ -1177,7 +1192,9 @@
     let modImageMode = "link";
     let allMacros = [];
     let macroPacks = [];
+    const EXPIRATION_TTL_MS = 24 * 60 * 60 * 1000;
     let pendingMacros = [];
+    let expirationMacros = [];
     let selectedPendingMacro = null;
     let reportingMacro = null;
     let editingMacro = null;
@@ -3220,7 +3237,10 @@
         const res = await fetch(endpoint);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        pendingMacros = mapFirebaseEntries(data).sort((a, b) => b.createdAt - a.createdAt);
+        const rawPendingObj = data && typeof data === "object" ? Object.fromEntries(
+          Object.entries(data).filter(([k]) => k !== "expiration_macros")
+        ) : {};
+        pendingMacros = mapFirebaseEntries(rawPendingObj).sort((a, b) => b.createdAt - a.createdAt);
         if (!pendingMacros.length) {
           container.innerHTML = `<p class="uploader">No pending macros.</p>`;
           return;
@@ -3237,6 +3257,112 @@
       } catch (err) {
         console.error(err);
         container.innerHTML = `<p class="feedback err">Could not load pending macros.</p>`;
+      }
+    }
+
+    function formatRemainingHoursMinutes(ms) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      return h > 0 ? `${h}h ${m}m left` : `${m}m left`;
+    }
+
+    async function openExpirationMacrosModal() {
+      if (!requireAdmin()) return;
+      const container = document.getElementById("expirationListContainer");
+      container.innerHTML = `<p class="uploader">Loading expiration macros...</p>`;
+      document.getElementById("expirationMacrosBackdrop").classList.add("open");
+
+      try {
+        const endpoint = await dbUrl(MACROS_DB_URL, "pending_macros/expiration_macros.json");
+        const res = await fetch(endpoint);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const now = Date.now();
+        const entries = data && typeof data === "object" ? Object.entries(data) : [];
+        const valid = [];
+
+        for (const [id, v] of entries) {
+          if (!v || typeof v !== "object") continue;
+          const expiresAt = Number(v.expiresAt) || ((Number(v.rejectedAt) || Number(v.createdAt) || now) + EXPIRATION_TTL_MS);
+          if (expiresAt <= now) {
+            const delUrl = await dbUrl(MACROS_DB_URL, `pending_macros/expiration_macros/${encodeURIComponent(id)}.json`);
+            await fetch(delUrl, { method: "DELETE" }).catch(() => {});
+            continue;
+          }
+          valid.push({
+            ...mapFirebaseEntries({ [id]: v })[0],
+            rejectedAt: Number(v.rejectedAt) || now,
+            expiresAt
+          });
+        }
+
+        expirationMacros = valid.sort((a, b) => b.rejectedAt - a.rejectedAt);
+        if (!expirationMacros.length) {
+          container.innerHTML = `<p class="uploader">No expiration macros in the last 24 hours.</p>`;
+          return;
+        }
+
+        container.innerHTML = expirationMacros.map((m) => `
+          <div class="pending-item" style="cursor:default;">
+            <div>
+              <strong>${escapeHtml(m.name)}</strong>
+              <small>ID: ${escapeHtml(m.levelId)} • ${escapeHtml(m.bot)} • ${escapeHtml(formatRemainingHoursMinutes(m.expiresAt - Date.now()))}</small>
+            </div>
+            <button class="btn btn-primary" type="button" style="padding:7px 12px;font-size:12px;" onclick="restoreMacroToPending('${escapeHtml(m.id)}')">Move to Pending</button>
+          </div>
+        `).join("");
+      } catch (err) {
+        console.error(err);
+        container.innerHTML = `<p class="feedback err">Could not load expiration macros.</p>`;
+      }
+    }
+
+    async function restoreMacroToPending(id) {
+      if (!requireAdmin()) return;
+      const macro = expirationMacros.find((m) => m.id === id);
+      if (!macro) return;
+
+      const now = Date.now();
+      if ((Number(macro.expiresAt) || 0) <= now) {
+        const delUrl = await dbUrl(MACROS_DB_URL, `pending_macros/expiration_macros/${encodeURIComponent(macro.id)}.json`);
+        await fetch(delUrl, { method: "DELETE" }).catch(() => {});
+        showMiniToast("Macro expired and was deleted.", 3000);
+        await openExpirationMacrosModal();
+        return;
+      }
+
+      try {
+        const pendingEndpoint = await dbUrl(MACROS_DB_URL, "pending_macros.json");
+        const postRes = await fetch(pendingEndpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: macro.name,
+            levelId: macro.levelId,
+            creator: macro.creator,
+            macroCreator: macro.macroCreator,
+            bot: macro.bot,
+            status: normalizeStatus(macro.status) || "Possible",
+            version: macro.version,
+            uploader: macro.uploader,
+            imageUrl: macro.imageUrl,
+            url: macro.url,
+            cbf: Boolean(macro.cbf),
+            cbs: Boolean(macro.cbs),
+            createdAt: macro.createdAt || now
+          })
+        });
+        if (!postRes.ok) throw new Error(`HTTP ${postRes.status}`);
+
+        const delEndpoint = await dbUrl(MACROS_DB_URL, `pending_macros/expiration_macros/${encodeURIComponent(macro.id)}.json`);
+        await fetch(delEndpoint, { method: "DELETE" });
+
+        showMiniToast(`"${macro.name}" moved back to Pending.`, 3000);
+        await openExpirationMacrosModal();
+      } catch (err) {
+        console.error(err);
+        showMiniToast(err?.message || "Failed to move macro back to Pending.", 3500);
       }
     }
 
@@ -3318,6 +3444,32 @@
             }
           }
         }
+        if (type === "rejected") {
+          const expEndpoint = await dbUrl(MACROS_DB_URL, `pending_macros/expiration_macros/${encodeURIComponent(macro.id)}.json`);
+          const expPayload = {
+            name: macro.name,
+            levelId: macro.levelId,
+            creator: macro.creator,
+            macroCreator: macro.macroCreator,
+            bot: macro.bot,
+            status: normalizeStatus(macro.status) || "Possible",
+            version: macro.version,
+            uploader: macro.uploader,
+            imageUrl: macro.imageUrl,
+            url: macro.url,
+            cbf: Boolean(macro.cbf),
+            cbs: Boolean(macro.cbs),
+            createdAt: macro.createdAt || Date.now(),
+            rejectedAt: Date.now(),
+            expiresAt: Date.now() + EXPIRATION_TTL_MS
+          };
+          const expRes = await fetch(expEndpoint, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(expPayload)
+          });
+          if (!expRes.ok) throw new Error(`HTTP ${expRes.status}`);
+        }
         const deleteEndpoint = await dbUrl(MACROS_DB_URL, `pending_macros/${encodeURIComponent(macro.id)}.json`);
         await fetch(deleteEndpoint, { method: "DELETE" });
         closeModalById("confirmReviewBackdrop");
@@ -3396,6 +3548,8 @@
       onPackDetailSearchInput,
       handleSubmitButtonClick,
       openPendingListModal,
+      openExpirationMacrosModal,
+      restoreMacroToPending,
       toggleEditMode,
       openMacroPacksPhotoModal,
       openPacksLayoutModal,
@@ -3443,6 +3597,15 @@
 
 
     searchInput.addEventListener("input", renderMacros);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        const active = document.activeElement;
+        if (active && active.tagName === "INPUT" && (active.type === "search" || /search/i.test(active.id || "") || /search/i.test(active.placeholder || ""))) {
+          e.preventDefault();
+          active.blur();
+        }
+      }
+    });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         document.querySelectorAll(".modal-backdrop.open").forEach((el) => el.classList.remove("open"));
